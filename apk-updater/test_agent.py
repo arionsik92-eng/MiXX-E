@@ -48,6 +48,35 @@ class ProbeTests(unittest.TestCase):
             u.load_config(path)
 
 
+class VersionFromNameTests(unittest.TestCase):
+    def test_name_version(self):
+        self.assertEqual(u.name_version('2.2.15'), 2002015000)
+        self.assertGreater(u.name_version('2.2.15'), u.name_version('2.2.13'))
+        self.assertGreater(u.name_version('2.10'), u.name_version('2.9.9'))
+        self.assertIsNone(u.name_version('beta'))
+
+    def test_inspect_without_code(self):
+        outputs = [f'Signer #1 certificate SHA-256 digest: {CERT}',
+                   "package: name='net.filmix.filmix' versionCode='' versionName='2.2.15'"]
+        with patch.object(u, 'run_tool', side_effect=list(outputs)):
+            with self.assertRaises(u.UpdateError):
+                u.inspect_apk(Path('a.apk'), (['java'], 'aapt'))
+        with patch.object(u, 'run_tool', side_effect=list(outputs)):
+            self.assertEqual(u.inspect_apk(Path('a.apk'), (['java'], 'aapt'), True)['version_code'], 2002015000)
+
+
+class WebpageNewestTests(unittest.TestCase):
+    def test_pick_newest(self):
+        html = ('<a href="/public/soft/OttPlayer_9.2.1.apk">a</a><a href="/public/soft/OttPlayer_6.0.9.apk">b</a>'
+                '<a href="/public/soft/ottplayer_android-x86-release.apk">c</a>')
+        src = dict(page_url='https://ottplayer.tv/soft/android', allowed_download_hosts=['ottplayer.tv'],
+                   download_url_regex=r'https://ottplayer\.tv/public/soft/OttPlayer_[0-9]+(?:\.[0-9]+)+\.apk')
+        with self.assertRaises(u.UpdateError):
+            u.webpage_url(src, html)
+        src['pick'] = 'newest'
+        self.assertEqual(u.webpage_url(src, html), 'https://ottplayer.tv/public/soft/OttPlayer_9.2.1.apk')
+
+
 class DiscoveryTests(unittest.TestCase):
     def test_due(self):
         now = datetime.now().astimezone()

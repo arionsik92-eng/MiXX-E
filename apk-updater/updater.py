@@ -106,6 +106,15 @@ def webpage_url(source, html):
         if (urlsplit(url).hostname in source['allowed_download_hosts']
                 and re.fullmatch(source['download_url_regex'], url)):
             matches.add(https_url(url))
+    if source.get('pick') == 'newest' and matches:
+        # Pages that also list an old build for old Android: take the highest version in the file name.
+        def key(url):
+            found = re.search(r'\d+(?:\.\d+)+', unquote(urlsplit(url).path.rsplit('/', 1)[-1]))
+            return name_version(found.group(0)) if found else -1
+        ranked = sorted(matches, key=key, reverse=True)
+        if len(ranked) > 1 and key(ranked[0]) == key(ranked[1]):
+            raise UpdateError('Страница загрузки: несколько APK с одинаковой версией')
+        return ranked[0]
     if len(matches) != 1:
         raise UpdateError(f'Страница загрузки: ожидается один APK, найдено {len(matches)}')
     return matches.pop()
@@ -257,7 +266,17 @@ def badging(aapt, path):
         return run_tool([aapt2, 'dump', 'badging', path])
 
 
-def inspect_apk(path, tools):
+def name_version(name):
+    """2.2.15 -> 2002015: for publishers whose APK has no versionCode (Filmix UHD)."""
+    parts = re.findall(r'\d+', name or '')[:4]
+    if not parts or not re.match(r'^\s*\d', name or ''):
+        return None
+    parts += ['0'] * (4 - len(parts))
+    return sum(min(int(x), 999) * 1000 ** (3 - i) for i, x in enumerate(parts))
+
+
+def inspect_apk(path, tools, version_from_name=False):
+    """version_from_name=True: if versionCode is absent, derive it from versionName."""
     signer, aapt = tools
     output = run_tool([*signer, 'verify', '--verbose', '--print-certs', path])
     certs = sorted(set(x.lower() for x in re.findall(
@@ -267,11 +286,14 @@ def inspect_apk(path, tools):
     output = badging(aapt, path)
     package_line = next((line for line in output.splitlines() if line.startswith('package:')), '')
     fields = dict(re.findall(r"(\w+)='([^']*)'", package_line))
-    if not fields.get('name') or not fields.get('versionCode', '').isdigit():
+    synthetic = None
+    if fields.get('name') and not fields.get('versionCode', '').isdigit() and version_from_name:
+        synthetic = name_version(fields.get('versionName'))
+    if not fields.get('name') or (not fields.get('versionCode', '').isdigit() and synthetic is None):
         raise UpdateError('aapt не вернул package/versionCode')
     if fields.get('split'):
         raise UpdateError('Split APK не поддерживается: нужен самостоятельный APK')
-    version = int(fields['versionCode'])
+    version = synthetic if synthetic is not None else int(fields['versionCode'])
     if fields.get('versionCodeMajor'):
         version += int(fields['versionCodeMajor']) << 32
     native = next((line for line in output.splitlines() if line.startswith('native-code:')), '')
@@ -316,11 +338,12 @@ def atomic_copy(src, dest):
 def promote_apk(staged, current, archive, source, tools):
     """False when nothing changed, otherwise a dict describing the update (truthy)."""
     previous = dict(old_version_code=None, old_version_name=None)
-    new = inspect_apk(staged, tools)
+    by_name = bool(source.get('version_from_name'))
+    new = inspect_apk(staged, tools, by_name) if by_name else inspect_apk(staged, tools)
     validate_identity(new, source)
     staged_hash = sha256(staged)
     if current.exists():
-        old = inspect_apk(current, tools)
+        old = inspect_apk(current, tools, by_name) if by_name else inspect_apk(current, tools)
         validate_identity(old, source)
         if new['version_code'] < old['version_code']:
             raise UpdateError('Отклонён откат versionCode')
@@ -376,7 +399,8 @@ def update_source(source, config, tools):
         try:
             validators = download(url, staged, config['timeout_seconds'], config['max_apk_mb'] * 1024 * 1024, headers)
         except NotModified:
-            validate_identity(inspect_apk(current, tools), source)
+            by_name = bool(source.get('version_from_name'))
+            validate_identity(inspect_apk(current, tools, by_name) if by_name else inspect_apk(current, tools), source)
             logging.info('%s: сервер подтвердил отсутствие изменений', source['id'])
             return False
         def save_cache():
@@ -583,7 +607,7 @@ def write_manifest(root, sources, tools):
         info = old.get(source['id']) if old.get(source['id'], {}).get('sha256') == digest else None
         if info is None:
             try:
-                meta = inspect_apk(apk, tools)
+                meta = inspect_apk(apk, tools, bool(source.get('version_from_name')))
             except Exception as exc:
                 logging.warning('%s: манифест: %s', source['id'], exc)
                 continue
