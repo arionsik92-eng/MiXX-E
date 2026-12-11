@@ -1,8 +1,14 @@
 from pathlib import Path
 import unittest
-import device_gallery
+try:
+    import PIL
+except ModuleNotFoundError:
+    PIL=None
+else:
+    import device_gallery
 
 
+@unittest.skipIf(PIL is None,'Pillow is not installed (device_gallery requires it)')
 class GalleryTests(unittest.TestCase):
     def test_s1_max_matches_adb_name(self):
         root=Path(__file__).parent/'device-gallery'

@@ -2,7 +2,17 @@
 
 > Сервер на Ubuntu (круглосуточная проверка, отчёты в Telegram, синхронизация на ПК): см. [SERVER.md](SERVER.md).
 
-Модуль для Windows 10/11, Python 3.10+. Сторонние Python-пакеты не нужны.
+Модуль для Windows 10/11, Python 3.10+. Для проверки и загрузки APK (`updater.py`, `sync_from_server.py`, сервер на Ubuntu) сторонние Python-пакеты не нужны.
+
+Для графического установщика `installer.pyw` они нужны:
+
+| Пакет | Для чего | Если не установлен |
+| --- | --- | --- |
+| Pillow (`PIL`) | фото приставок и значки приложений: `app_cards.py`, `device_gallery.py`, `simple_ui.py`, `vector_icon.py` | установщик не запускается; тесты `test_device_gallery.py` и `test_device_tab.py` пропускаются |
+| ReportLab (`reportlab`) | отрисовка векторных (XML) значков из APK: `vector_icon.py` | установщик работает, но векторные значки не показываются |
+
+Установка: `python -m pip install Pillow reportlab`.
+
 Папка APK в конфигурации: `C:\Users\User\Desktop\mixx-e`.
 Настроены 26 приложений: 25 активны, Filmix UHD отключён из-за отсутствия versionCode в APK. Выбраны ARM32 или универсальные APK с поддержкой ARM32. Первые сертификаты закреплены с разрешения пользователя. Полный список и результаты: sources-report.md и initial-verification.json.
 

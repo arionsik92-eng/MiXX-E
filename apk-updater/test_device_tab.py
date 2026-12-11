@@ -1,8 +1,14 @@
 import unittest
 from unittest.mock import Mock,patch
-import device_tab
+try:
+    import PIL
+except ModuleNotFoundError:
+    PIL=None
+else:
+    import device_tab
 
 
+@unittest.skipIf(PIL is None,'Pillow is not installed (device_tab requires it)')
 class DeviceTabTests(unittest.TestCase):
     def test_memory_and_storage_are_separate(self):
         m=Mock();m.shell.side_effect=['12','MemTotal: 2097152 kB','Filesystem 1K-blocks Used Available Use% Mounted on\n/dev/block/data 16777216 8388608 8388608 50% /data']
