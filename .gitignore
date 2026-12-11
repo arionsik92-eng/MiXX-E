@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+apk-updater/config.json
+apk-updater/config-history/
+apk-updater/*.before*
+*.env

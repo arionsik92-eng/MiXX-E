@@ -1,0 +1,189 @@
+{
+  "device": {
+    "serial": "192.168.1.109:5555",
+    "sdk": 31,
+    "abis": [
+      "armeabi-v7a",
+      "armeabi"
+    ],
+    "user": "0",
+    "model": "soullink S1max"
+  },
+  "apps": [
+    {
+      "id": "tiviate",
+      "package": "app.tiviate",
+      "apk_version": 23,
+      "installed_version": null,
+      "status": "not_installed"
+    },
+    {
+      "id": "tunnel",
+      "package": "app.tunnel.tv",
+      "apk_version": 104,
+      "installed_version": null,
+      "status": "not_installed"
+    },
+    {
+      "id": "panda-vision",
+      "package": "panda.free.tw",
+      "apk_version": 14,
+      "installed_version": 14,
+      "status": "same"
+    },
+    {
+      "id": "kinotrek-tv",
+      "package": "org.trackertv.player",
+      "apk_version": 54,
+      "installed_version": 54,
+      "status": "same"
+    },
+    {
+      "id": "pult",
+      "package": "com.pult.tv",
+      "apk_version": 108,
+      "installed_version": 108,
+      "status": "same"
+    },
+    {
+      "id": "adguard-dlya-android-tv",
+      "package": "com.adguard.android",
+      "apk_version": 42421002,
+      "installed_version": null,
+      "status": "not_installed"
+    },
+    {
+      "id": "seasonvar-tv",
+      "package": "ru.seasonvar.tv",
+      "apk_version": 18,
+      "installed_version": null,
+      "status": "not_installed"
+    },
+    {
+      "id": "film-mov",
+      "package": "mov.film",
+      "apk_version": 389,
+      "installed_version": 389,
+      "status": "same"
+    },
+    {
+      "id": "iptv-pro",
+      "package": "ru.iptvremote.android.iptv.pro",
+      "apk_version": 5015,
+      "installed_version": 5006,
+      "status": "update_available"
+    },
+    {
+      "id": "smarttube-next",
+      "package": "org.smarttube.stable",
+      "apk_version": 2470,
+      "installed_version": 2470,
+      "status": "same"
+    },
+    {
+      "id": "seena",
+      "package": "com.seena.app",
+      "apk_version": 1909,
+      "installed_version": 1909,
+      "status": "same"
+    },
+    {
+      "id": "lift",
+      "package": "io.lift.app",
+      "apk_version": 43,
+      "installed_version": 42,
+      "status": "update_available"
+    },
+    {
+      "id": "lazymedia-deluxe",
+      "package": "com.lazycatsoftware.lmd",
+      "apk_version": 3477,
+      "installed_version": 3477,
+      "status": "same"
+    },
+    {
+      "id": "am-vision-iptv",
+      "package": "com.amvision.iptv",
+      "apk_version": 31,
+      "installed_version": 31,
+      "status": "same"
+    },
+    {
+      "id": "at4k-launcher",
+      "package": "com.overdevs.at4k",
+      "apk_version": 20,
+      "installed_version": null,
+      "status": "not_installed"
+    },
+    {
+      "id": "zerkalo",
+      "package": "com.zerkalo.tv",
+      "apk_version": 1001,
+      "installed_version": 1001,
+      "status": "same"
+    },
+    {
+      "id": "flux",
+      "package": "app.flux.tv",
+      "apk_version": 169,
+      "installed_version": null,
+      "status": "not_installed"
+    },
+    {
+      "id": "prisma-tv",
+      "package": "top.rootu.prisma",
+      "apk_version": 109,
+      "installed_version": 109,
+      "status": "same"
+    },
+    {
+      "id": "uakino",
+      "package": "ua.kino",
+      "apk_version": 28,
+      "installed_version": 28,
+      "status": "same"
+    },
+    {
+      "id": "hd-videobox-plus",
+      "package": "com.hd.videoboxalfa",
+      "apk_version": 20261023,
+      "installed_version": 20261028,
+      "status": "newer_on_device"
+    },
+    {
+      "id": "tivimate",
+      "package": "ar.tvplayer.tv",
+      "apk_version": 1000005332,
+      "installed_version": 1000005332,
+      "status": "same"
+    },
+    {
+      "id": "leankey-keyboard",
+      "package": "org.liskovsoft.androidtv.rukeyboard",
+      "apk_version": 205,
+      "installed_version": 201,
+      "status": "update_available"
+    },
+    {
+      "id": "zona",
+      "package": "mobi.zona",
+      "apk_version": 1079,
+      "installed_version": 1079,
+      "status": "same"
+    },
+    {
+      "id": "ottplayer",
+      "package": "es.ottplayer.tv",
+      "apk_version": 16842891,
+      "installed_version": 16842891,
+      "status": "same"
+    },
+    {
+      "id": "drm-play",
+      "package": "com.drm_play",
+      "apk_version": 34,
+      "installed_version": 34,
+      "status": "same"
+    }
+  ]
+}

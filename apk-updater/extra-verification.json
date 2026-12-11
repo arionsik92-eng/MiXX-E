@@ -1,0 +1,129 @@
+[
+  {
+    "source": {
+      "id": "zona",
+      "type": "tvbox",
+      "page_url": "https://tvbox.one/apps/zona.html",
+      "filename_regex": "Zona-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "required_abi": "armeabi-v7a",
+      "package": "mobi.zona",
+      "certificate_sha256": [
+        "e85c1eb707f4c7987e51886a8b8eee159c4256aabfcca179626cd04aac4aa989"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/Zona-3.0.79.apk",
+    "package": "mobi.zona",
+    "version_code": 1079,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "3.0.79",
+    "certificates": [
+      "e85c1eb707f4c7987e51886a8b8eee159c4256aabfcca179626cd04aac4aa989"
+    ],
+    "sha256": "3b44cc8de690cd4d6df4e3ede2d342b181db4d38cefda3721bdd27b5182b81ca",
+    "validators": {
+      "ETag": "\"1cd4fb6-6603d7adf73c0\"",
+      "Last-Modified": "Sat, 14 Nov 2026 14:37:11 GMT"
+    },
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "ottplayer",
+      "type": "tvbox",
+      "page_url": "https://tvbox.one/apps/ottplayer.html",
+      "filename_regex": "OttPlayer-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "required_abi": "armeabi-v7a",
+      "package": "es.ottplayer.tv",
+      "certificate_sha256": [
+        "86c99403f4b242be0e7e0baa9f6cf890813ee0a6e5c7e45ea178b321f079dc41"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/OttPlayer-7.0.5.apk",
+    "package": "es.ottplayer.tv",
+    "version_code": 16842891,
+    "abis": [
+      "arm64-v8a",
+      "armeabi",
+      "armeabi-v7a",
+      "mips",
+      "mips64",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "7.0.5",
+    "certificates": [
+      "86c99403f4b242be0e7e0baa9f6cf890813ee0a6e5c7e45ea178b321f079dc41"
+    ],
+    "sha256": "6c9561d71227a02780e571a8cfea3848401f14260a65addab1453e62141c4e84",
+    "validators": {
+      "ETag": "\"196e58e-62b4e665bce40\"",
+      "Last-Modified": "Thu, 09 Jan 2025 23:33:05 GMT"
+    },
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "filmix-uhd",
+      "type": "webpage",
+      "page_url": "https://filmix.gg/consoles/android-uhd",
+      "allowed_download_hosts": [
+        "filmix.my"
+      ],
+      "download_url_regex": "https://filmix\\.my/android/filmixapp-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "required_abi": "armeabi-v7a",
+      "enabled": false,
+      "package": "net.filmix.filmix",
+      "certificate_sha256": [
+        "dcc6df127e6a0f2ca39dac80bc83f0e1dd4603f56eb1bd3f3bc5c43df9465366"
+      ],
+      "disabled_reason": "Официальный APK 2.2.13 не содержит versionCode. Сохранён в manual, автообновление отключено."
+    },
+    "status": "manual_only",
+    "error": "aapt не вернул package/versionCode",
+    "url": "https://filmix.my/android/filmixapp-2.2.13.apk",
+    "version_name": "2.2.13",
+    "version_code": null,
+    "certificates": [
+      "dcc6df127e6a0f2ca39dac80bc83f0e1dd4603f56eb1bd3f3bc5c43df9465366"
+    ],
+    "sha256": "24affa4319666c98fc5c4c6a3ffd40ce51cd3d3b64dc59c9a23e22b81252139a"
+  },
+  {
+    "source": {
+      "id": "drm-play",
+      "type": "direct",
+      "url": "https://drm-play.com/android/drm-play.com_v.1.55.apk",
+      "source_page": "https://t.me/s/ott_drmplay?before=71",
+      "update_note": "Фиксированный официальный URL версии 1.55; новые номера APK требуют смены URL. Проверяется каждый час.",
+      "required_abi": "armeabi-v7a",
+      "package": "com.drm_play",
+      "certificate_sha256": [
+        "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc"
+      ],
+      "enabled": true
+    },
+    "url": "https://drm-play.com/android/drm-play.com_v.1.55.apk",
+    "package": "com.drm_play",
+    "version_code": 34,
+    "abis": [
+      "armeabi-v7a"
+    ],
+    "version_name": " 1.55.0",
+    "certificates": [
+      "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc"
+    ],
+    "sha256": "96cd3f36855840afdb0aa4e0f85df5f28e426fcc8882847220f1e72c19be05d3",
+    "validators": {
+      "ETag": "\"6501f08a-2f95f4\"",
+      "Last-Modified": "Wed, 13 Sep 2023 17:25:30 GMT"
+    },
+    "status": "verified"
+  }
+]

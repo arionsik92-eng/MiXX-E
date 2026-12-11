@@ -1,0 +1,649 @@
+[
+  {
+    "source": {
+      "id": "tiviate",
+      "page_url": "https://tvbox.one/apps/tiviate.html",
+      "required_abi": "armeabi-v7a",
+      "type": "github",
+      "repo": "Amitk2108/tiviate",
+      "asset_pattern": "Tiviate-*.apk",
+      "package": "app.tiviate",
+      "certificate_sha256": [
+        "0c0f39738c65050d36775ac3fb49b41bd9e01c30a1b30a81c18789280d79c542"
+      ],
+      "enabled": true
+    },
+    "url": "https://github.com/Amitk2108/tiviate/releases/download/v0.5.9/Tiviate-0.5.9.apk",
+    "package": "app.tiviate",
+    "version_code": 23,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "0.5.9",
+    "certificates": [
+      "0c0f39738c65050d36775ac3fb49b41bd9e01c30a1b30a81c18789280d79c542"
+    ],
+    "sha256": "a487985d0195b60e9bf267b0d6a100fcd46030532a511dc3b1a0d0b956282747",
+    "size": 10099848,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "tunnel",
+      "page_url": "https://tvbox.one/apps/tunnel.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "Tunnel\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "app.tunnel.tv",
+      "certificate_sha256": [
+        "d748b6753cf4bce0ba5791c271d9e1a8586ab62df0efe2ecc00cc83f1e6343fe"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/Tunnel-1.4.apk",
+    "package": "app.tunnel.tv",
+    "version_code": 104,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "1.4",
+    "certificates": [
+      "d748b6753cf4bce0ba5791c271d9e1a8586ab62df0efe2ecc00cc83f1e6343fe"
+    ],
+    "sha256": "1ec5b42c5428325eca63b25b288ebe1ecfb9cf2eb3da4072ef6ad3141c3a073d",
+    "size": 6094423,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "panda-vision",
+      "page_url": "https://tvbox.one/apps/panda-vision.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "Panda\\-FreeTV\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "panda.free.tw",
+      "certificate_sha256": [
+        "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/Panda-FreeTV-1.5.apk",
+    "package": "panda.free.tw",
+    "version_code": 14,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "1.5",
+    "certificates": [
+      "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc"
+    ],
+    "sha256": "f5d1f61cc53cc78c3125382e6e36c3a890b1ff8f0a6788160747e3b96cc4009f",
+    "size": 44203368,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "kinotrek-tv",
+      "page_url": "https://tvbox.one/apps/kinotrek-tv.html",
+      "required_abi": "armeabi-v7a",
+      "type": "github",
+      "repo": "dncdante911/Kinotrek-TV",
+      "asset_pattern": "[0-9]*[0-9].apk",
+      "package": "org.trackertv.player",
+      "certificate_sha256": [
+        "07b8fbade42fe39ac69d776ef4ea8a8faf5926cbcadf0a1a4bbbe9d4192e75c5"
+      ],
+      "enabled": true
+    },
+    "url": "https://github.com/dncdante911/Kinotrek-TV/releases/download/2.8.8.7/2.8.8.7.apk",
+    "package": "org.trackertv.player",
+    "version_code": 54,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "2.8.8.7",
+    "certificates": [
+      "07b8fbade42fe39ac69d776ef4ea8a8faf5926cbcadf0a1a4bbbe9d4192e75c5"
+    ],
+    "sha256": "c170a49b09f15362dff15c76cd0b2648df9ccef1725a48ac39797d56c2fc0548",
+    "size": 78172113,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "pult",
+      "page_url": "https://tvbox.one/apps/pult.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "Pult\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "com.pult.tv",
+      "certificate_sha256": [
+        "2abaab2db020676cdbaa504fc54305361898dfe1535756eb70a703d26a5d7f47"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/Pult-1.8.apk",
+    "package": "com.pult.tv",
+    "version_code": 108,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "1.8",
+    "certificates": [
+      "2abaab2db020676cdbaa504fc54305361898dfe1535756eb70a703d26a5d7f47"
+    ],
+    "sha256": "656486d65a4c5fec7720f35609a5c5d5014bc0f113d5f85e870c6bcf205a5254",
+    "size": 15656192,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "adguard-dlya-android-tv",
+      "page_url": "https://tvbox.one/apps/adguard-dlya-android-tv.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "AdGuardTV\\-[0-9]+(?:\\.[0-9]+)+\\-armv7\\.apk",
+      "package": "com.adguard.android",
+      "certificate_sha256": [
+        "0cfb4663831a0fb8d6973aad44e221a8ba78f7f684bd0b17d3b44bec82316484"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/box-files/AdGuardTV-4.16.1-armv7.apk",
+    "package": "com.adguard.android",
+    "version_code": 42421002,
+    "abis": [
+      "armeabi-v7a"
+    ],
+    "version_name": "4.16.1",
+    "certificates": [
+      "0cfb4663831a0fb8d6973aad44e221a8ba78f7f684bd0b17d3b44bec82316484"
+    ],
+    "sha256": "6ca948867bedd6463e3be7a76fd6e687aa65225bab4fa32f917283750ff50630",
+    "size": 42726913,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "seasonvar-tv",
+      "page_url": "https://tvbox.one/apps/seasonvar-tv.html",
+      "required_abi": "armeabi-v7a",
+      "type": "github",
+      "repo": "rshadow/seasonvar-tv",
+      "asset_pattern": "seasonvar-tv-*-universal.apk",
+      "package": "ru.seasonvar.tv",
+      "certificate_sha256": [
+        "e366df91b87105c79348e66b81e326924f9209677b349e2d9014aaf4d6cb8adf"
+      ],
+      "enabled": true
+    },
+    "url": "https://github.com/rshadow/seasonvar-tv/releases/download/v1.2.1/seasonvar-tv-1.2.1-universal.apk",
+    "package": "ru.seasonvar.tv",
+    "version_code": 17,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "1.2.1",
+    "certificates": [
+      "e366df91b87105c79348e66b81e326924f9209677b349e2d9014aaf4d6cb8adf"
+    ],
+    "sha256": "2554462c5de11b0a46c55b0cfd179a2f3a055be2feaf0c37721a347fe74a8dd0",
+    "size": 3623883,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "film-mov",
+      "page_url": "https://tvbox.one/apps/film-mov.html",
+      "required_abi": "armeabi-v7a",
+      "type": "github",
+      "repo": "gamahacka/filmmov",
+      "asset_pattern": "filmmov.apk",
+      "package": "mov.film",
+      "certificate_sha256": [
+        "9f37b040ce8ddb4ea47b5c4ec8b0fd452cc89f74082636e09cc5a921737ff1b0"
+      ],
+      "enabled": true
+    },
+    "url": "https://github.com/gamahacka/filmmov/releases/download/v4.2-389/filmmov.apk",
+    "package": "mov.film",
+    "version_code": 389,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "version_name": "4.2",
+    "certificates": [
+      "9f37b040ce8ddb4ea47b5c4ec8b0fd452cc89f74082636e09cc5a921737ff1b0"
+    ],
+    "sha256": "aff5b162a3d57089e6f54cd8cf6439b885f960a952a502550773e07d6d746d5e",
+    "size": 10379095,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "iptv-pro",
+      "page_url": "https://tvbox.one/apps/iptv-pro.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "IPTV\\-Pro\\-[0-9]+(?:\\.[0-9]+)+\\-armv7\\.apk",
+      "package": "ru.iptvremote.android.iptv.pro",
+      "certificate_sha256": [
+        "0cfb4663831a0fb8d6973aad44e221a8ba78f7f684bd0b17d3b44bec82316484"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/tv-content/IPTV-Pro-10.0.4-armv7.apk",
+    "package": "ru.iptvremote.android.iptv.pro",
+    "version_code": 5015,
+    "abis": [
+      "armeabi-v7a"
+    ],
+    "version_name": "10.0.4",
+    "certificates": [
+      "0cfb4663831a0fb8d6973aad44e221a8ba78f7f684bd0b17d3b44bec82316484"
+    ],
+    "sha256": "1d5221dacbe2a704e96910455f75aba03024a9fc25447e0e3a5365fe8d8eb811",
+    "size": 28314660,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "smarttube-next",
+      "page_url": "https://tvbox.one/apps/smarttube-next.html",
+      "required_abi": "armeabi-v7a",
+      "type": "github",
+      "repo": "yuliskov/SmartTube",
+      "asset_pattern": "SmartTube_stable_*_armeabi-v7a.apk",
+      "package": "org.smarttube.stable",
+      "certificate_sha256": [
+        "109735aa24fe85e2e1623ebb3b1ecc4bf4263f4c6374e4411d646bfa2eda482a"
+      ],
+      "enabled": true
+    },
+    "url": "https://github.com/yuliskov/SmartTube/releases/download/32.80s/SmartTube_stable_32.80_armeabi-v7a.apk",
+    "package": "org.smarttube.stable",
+    "version_code": 2470,
+    "abis": [
+      "armeabi-v7a"
+    ],
+    "version_name": "32.80",
+    "certificates": [
+      "109735aa24fe85e2e1623ebb3b1ecc4bf4263f4c6374e4411d646bfa2eda482a"
+    ],
+    "sha256": "f90eea37b474f848ba37e8bfc37df5ab31517aa41e12d0d38e185e62378488b8",
+    "size": 25569109,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "seena",
+      "page_url": "https://tvbox.one/apps/seena.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "Seena\\-[0-9]+(?:\\.[0-9]+)+\\-armv7\\.apk",
+      "package": "com.seena.app",
+      "certificate_sha256": [
+        "731e85d4ed0224a0aea4d58058b5d73f82cb4d4e2dcf8dc9ab54b0c5ef20c59d"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/Seena-1.9.9-armv7.apk",
+    "package": "com.seena.app",
+    "version_code": 1909,
+    "abis": [
+      "armeabi-v7a"
+    ],
+    "version_name": "1.9.9",
+    "certificates": [
+      "731e85d4ed0224a0aea4d58058b5d73f82cb4d4e2dcf8dc9ab54b0c5ef20c59d"
+    ],
+    "sha256": "9451c96dfa47cffe7526d7d641e6536fa58cfacf23aff789282988e79224dcb3",
+    "size": 31205995,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "lift",
+      "page_url": "https://tvbox.one/apps/lift.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "Lift\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "io.lift.app",
+      "certificate_sha256": [
+        "ccc96373b012b745844558a28edef61e6b2e06fcb43d7d6bbb5f4446379f3c01"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/Lift-0.2.52.apk",
+    "package": "io.lift.app",
+    "version_code": 43,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "0.2.52",
+    "certificates": [
+      "ccc96373b012b745844558a28edef61e6b2e06fcb43d7d6bbb5f4446379f3c01"
+    ],
+    "sha256": "bc8a3003b0f133f94aa30601543e318da6be45fd5ba8aef918a19bee63705b6d",
+    "size": 22554006,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "lazymedia-deluxe",
+      "page_url": "https://tvbox.one/apps/lazymedia-deluxe.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "LazyMedia\\ Deluxe\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "com.lazycatsoftware.lmd",
+      "certificate_sha256": [
+        "a7fe9ac49dccdfb99f06b6a39a43fc16ce046d10288b41a2bc7c4c288499b00b"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/LazyMedia%20Deluxe-3.477.apk",
+    "package": "com.lazycatsoftware.lmd",
+    "version_code": 3477,
+    "abis": [],
+    "version_name": "3.477",
+    "certificates": [
+      "a7fe9ac49dccdfb99f06b6a39a43fc16ce046d10288b41a2bc7c4c288499b00b"
+    ],
+    "sha256": "eae4fd87cf1471ff656304ce3f397f994eb3f2e121f01b5aadb2c9255e232f5b",
+    "size": 11197143,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "am-vision-iptv",
+      "page_url": "https://tvbox.one/apps/am-vision-iptv.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "AM\\-Vision\\-IPTV\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "com.amvision.iptv",
+      "certificate_sha256": [
+        "e44358843dd564eebd6fae0694b5ab7743d7e6ae879f9b5ad5329bd8aa774abd"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/AM-Vision-IPTV-0.31.0.apk",
+    "package": "com.amvision.iptv",
+    "version_code": 31,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "0.31 beta",
+    "certificates": [
+      "e44358843dd564eebd6fae0694b5ab7743d7e6ae879f9b5ad5329bd8aa774abd"
+    ],
+    "sha256": "e4f5afb31cc078296d31e4d8c074f58f1e95cbe1ff69e413fc199b9f7f171489",
+    "size": 13307241,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "at4k-launcher",
+      "page_url": "https://tvbox.one/apps/at4k-launcher.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "AT4K\\-Launcher\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "com.overdevs.at4k",
+      "certificate_sha256": [
+        "00dab5f09ba1aa2eff972d1c1f5ad14a9172ce09c51c588d10f63bb7fa9f9eb2"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/tv-content/AT4K-Launcher-1.3.apk",
+    "package": "com.overdevs.at4k",
+    "version_code": 20,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "1.3",
+    "certificates": [
+      "00dab5f09ba1aa2eff972d1c1f5ad14a9172ce09c51c588d10f63bb7fa9f9eb2"
+    ],
+    "sha256": "c9d9d2fab97eac7588d6dc67a721ec7792299f6d6ccc8e73c34dafc0e6730cc2",
+    "size": 7708291,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "zerkalo",
+      "page_url": "https://tvbox.one/apps/zerkalo.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "Zerkalo\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "com.zerkalo.tv",
+      "certificate_sha256": [
+        "b664126ff499d7cdacc6225013e502977ed12c737afd51f89d3ecfa300caf803"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/Zerkalo-1.0.1.apk",
+    "package": "com.zerkalo.tv",
+    "version_code": 1001,
+    "abis": [],
+    "version_name": "1.0.1",
+    "certificates": [
+      "b664126ff499d7cdacc6225013e502977ed12c737afd51f89d3ecfa300caf803"
+    ],
+    "sha256": "d897a8faa4bf722bac766ba0be3af928ff6bd2704d7a781e8ab0c799d3ba1950",
+    "size": 11498633,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "flux",
+      "page_url": "https://tvbox.one/apps/flux.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "Flux\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "app.flux.tv",
+      "certificate_sha256": [
+        "c719236c4f41dae2516aa5614d1ce041c3a1353520d83186cecf95c8bd25ee59"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/Flux-1.69.apk",
+    "package": "app.flux.tv",
+    "version_code": 169,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ],
+    "version_name": "1.69",
+    "certificates": [
+      "c719236c4f41dae2516aa5614d1ce041c3a1353520d83186cecf95c8bd25ee59"
+    ],
+    "sha256": "c2a2adc6a8ae0b13efbaa5810f1f020e70c95dea60a68ff20d652c622b06e7e6",
+    "size": 32930512,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "prisma-tv",
+      "page_url": "https://tvbox.one/apps/prisma-tv.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "PrismaTV\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "top.rootu.prisma",
+      "certificate_sha256": [
+        "86d0f988d9f548ba8ed6c9e14d69dacb2d824402e104187e8d026453d2fb670d"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/PrismaTV-1.4.1.apk",
+    "package": "top.rootu.prisma",
+    "version_code": 109,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "1.4.1",
+    "certificates": [
+      "86d0f988d9f548ba8ed6c9e14d69dacb2d824402e104187e8d026453d2fb670d"
+    ],
+    "sha256": "4a3578aeb02bdc2dc94a2237612cec160d2e2267fc833b1f9593df6ae0c20f0b",
+    "size": 52327999,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "uakino",
+      "page_url": "https://tvbox.one/apps/uakino.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "UAKino\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "ua.kino",
+      "certificate_sha256": [
+        "cb17717d60b4889923f3024283e2b02847443bae5ee1f199e6c9c053ed7a0070"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/UAKino-1.15.apk",
+    "package": "ua.kino",
+    "version_code": 28,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "1.15",
+    "certificates": [
+      "cb17717d60b4889923f3024283e2b02847443bae5ee1f199e6c9c053ed7a0070"
+    ],
+    "sha256": "0f034a6f1357592a8a59c70eff512e14de3a6f09c18cda88fb80f321d815b936",
+    "size": 20478692,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "hd-videobox-plus",
+      "page_url": "https://tvbox.one/apps/hd-videobox-plus.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "HD\\-VideoBox\\-Plus\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "com.hd.videoboxalfa",
+      "certificate_sha256": [
+        "3afe437fa777b0c972f67c313d3aae2d3023912ca1fc06d8d0335cb78c562cd9"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/HD-VideoBox-Plus-2.2.0.apk",
+    "package": "com.hd.videoboxalfa",
+    "version_code": 20261023,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "2.2.0",
+    "certificates": [
+      "3afe437fa777b0c972f67c313d3aae2d3023912ca1fc06d8d0335cb78c562cd9"
+    ],
+    "sha256": "b8a251674ae4117b2a2170ec6eb3313f4ae758a25d0113c7a4f0fe7413fb4d27",
+    "size": 12126003,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "tivimate",
+      "page_url": "https://tvbox.one/apps/tivimate.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "TiviMate\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "ar.tvplayer.tv",
+      "certificate_sha256": [
+        "0dfb9bdba14c0dcf4648c8259346bc5cbae6340d083eccbbeb4156346d9de206"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/tv-content/TiviMate-5.3.3.apk",
+    "package": "ar.tvplayer.tv",
+    "version_code": 1000005332,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "version_name": "5.3.3",
+    "certificates": [
+      "0dfb9bdba14c0dcf4648c8259346bc5cbae6340d083eccbbeb4156346d9de206"
+    ],
+    "sha256": "323cb76dbef5b5e90ba23ca05c8963dd66dc4ee470badad224cc7f637481c84d",
+    "size": 45318377,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "leankey-keyboard",
+      "page_url": "https://tvbox.one/utilities/leankey-keyboard.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "LeanKey\\-Keyboard\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "package": "org.liskovsoft.androidtv.rukeyboard",
+      "certificate_sha256": [
+        "955ef7b51f8fb9e4036678471a9edea0bbb3bb9b02753f796d9d6bf19dc2002d"
+      ],
+      "enabled": true
+    },
+    "url": "https://tvbox.one/atv-release/LeanKey-Keyboard-6.1.35.apk",
+    "package": "org.liskovsoft.androidtv.rukeyboard",
+    "version_code": 205,
+    "abis": [],
+    "version_name": "6.1.35",
+    "certificates": [
+      "955ef7b51f8fb9e4036678471a9edea0bbb3bb9b02753f796d9d6bf19dc2002d"
+    ],
+    "sha256": "ee801a81eb1e5c97cf416fc6be130244c94908f60ad66e85f7aa8ea11fcf5a04",
+    "size": 2622283,
+    "status": "verified"
+  },
+  {
+    "source": {
+      "id": "filmix-uhd",
+      "page_url": "https://tvbox.one/apps/filmix-uhd.html",
+      "required_abi": "armeabi-v7a",
+      "type": "tvbox",
+      "filename_regex": "Filmix\\-UHD\\-[0-9]+(?:\\.[0-9]+)+\\.apk",
+      "enabled": false,
+      "disabled_reason": "В текущем APK отсутствует versionCode; автоматическое сравнение версий невозможно"
+    },
+    "status": "failed",
+    "error": "aapt не вернул package/versionCode"
+  }
+]
