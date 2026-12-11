@@ -111,6 +111,47 @@ def webpage_url(source, html):
     return matches.pop()
 
 
+def next_versions(version):
+    """Candidates after 1.55: 1.56, 1.57, 2.00, 2.0 (same width for the last number)."""
+    parts = version.split('.')
+    last, width = int(parts[-1]), len(parts[-1])
+    out = ['.'.join(parts[:-1] + [str(last + step).zfill(width)]) for step in (1, 2)]
+    if len(parts) > 1:
+        head = parts[:-2] + [str(int(parts[-2]) + 1)]
+        out += ['.'.join(head + ['0' * width]), '.'.join(head + ['0'])]
+    return list(dict.fromkeys(out))
+
+
+def url_exists(url, timeout):
+    try:
+        with request(url, timeout, {'Range': 'bytes=0-0'}) as r:
+            return r.status in (200, 206)
+    except urllib.error.HTTPError as e:
+        e.close()
+        if e.code in (403, 404, 410):
+            return False
+        raise
+
+
+def probe_state(root, source):
+    return Path(root) / 'current' / (source['id'] + '.probe.json')
+
+
+def probe_url(source, root, timeout):
+    """For publishers that only change the version number inside a fixed URL (DRM-Play)."""
+    try:
+        version = json.loads(probe_state(root, source).read_text(encoding='utf-8'))['version']
+    except (OSError, ValueError, KeyError, TypeError):
+        version = source['probe_start']
+    for _ in range(20):
+        found = next((v for v in next_versions(version)
+                      if url_exists(source['url_template'].format(version=v), timeout)), None)
+        if not found:
+            break
+        version = found
+    return https_url(source['url_template'].format(version=version)), version
+
+
 def resolve_url(source, timeout):
     if source['type'] == 'direct':
         return source['url']
@@ -180,18 +221,40 @@ def run_tool(args):
     return result.stdout + '\n' + result.stderr
 
 
+EXE = '.exe' if os.name == 'nt' else ''
+
+
 def sdk_tools(config):
-    folder = Path(config['build_tools_dir'])
-    aapt = folder / 'aapt.exe'
-    jar = folder / 'lib' / 'apksigner.jar'
+    """Windows: Android SDK Build-Tools. Linux: the same Build-Tools or apt packages aapt/apksigner."""
+    folder = Path(config['build_tools_dir']) if config.get('build_tools_dir') else None
+    aapt = Path(config['aapt_path']) if config.get('aapt_path') else (folder / ('aapt' + EXE) if folder else None)
+    if (aapt is None or not aapt.is_file()) and os.name != 'nt' and shutil.which('aapt'):
+        aapt = Path(shutil.which('aapt'))
+    jars = [Path(config['apksigner_jar'])] if config.get('apksigner_jar') else []
+    if folder:
+        jars.append(folder / 'lib' / 'apksigner.jar')
+    if os.name != 'nt':
+        jars += [Path('/usr/share/java/apksigner.jar'), Path('/usr/lib/android-sdk/build-tools/debian/apksigner.jar')]
+    jar = next((j for j in jars if j.is_file()), None)
     java = config.get('java_path') or shutil.which('java')
     if not java and os.environ.get('JAVA_HOME'):
-        candidate = Path(os.environ['JAVA_HOME']) / 'bin' / 'java.exe'
+        candidate = Path(os.environ['JAVA_HOME']) / 'bin' / ('java' + EXE)
         java = str(candidate) if candidate.is_file() else None
-    if not aapt.is_file() or not jar.is_file() or not java or not Path(java).is_file():
-        raise UpdateError('Нужны aapt.exe, lib/apksigner.jar в build_tools_dir и Java (PATH/JAVA_HOME)')
+    if aapt is None or not aapt.is_file() or not jar or not java or not Path(java).is_file():
+        raise UpdateError(f'Нужны aapt{EXE}, lib/apksigner.jar в build_tools_dir и Java (PATH/JAVA_HOME)')
     # Direct Java invocation avoids cmd.exe/batch quoting and path injection.
     return [java, '-jar', str(jar)], aapt
+
+
+def badging(aapt, path):
+    """aapt dump badging; aapt2 from the same folder is a fallback for APKs old aapt cannot parse."""
+    try:
+        return run_tool([aapt, 'dump', 'badging', path])
+    except UpdateError:
+        aapt2 = Path(str(aapt)).with_name('aapt2' + EXE)
+        if not aapt2.is_file():
+            raise
+        return run_tool([aapt2, 'dump', 'badging', path])
 
 
 def inspect_apk(path, tools):
@@ -201,7 +264,7 @@ def inspect_apk(path, tools):
         r'^Signer #\d+ certificate SHA-256 digest:\s*([0-9a-fA-F]{64})\s*$', output, re.M)))
     if not certs:
         raise UpdateError('apksigner не вернул сертификаты подписантов')
-    output = run_tool([aapt, 'dump', 'badging', path])
+    output = badging(aapt, path)
     package_line = next((line for line in output.splitlines() if line.startswith('package:')), '')
     fields = dict(re.findall(r"(\w+)='([^']*)'", package_line))
     if not fields.get('name') or not fields.get('versionCode', '').isdigit():
@@ -251,6 +314,8 @@ def atomic_copy(src, dest):
 
 
 def promote_apk(staged, current, archive, source, tools):
+    """False when nothing changed, otherwise a dict describing the update (truthy)."""
+    previous = dict(old_version_code=None, old_version_name=None)
     new = inspect_apk(staged, tools)
     validate_identity(new, source)
     staged_hash = sha256(staged)
@@ -260,6 +325,7 @@ def promote_apk(staged, current, archive, source, tools):
         if new['version_code'] < old['version_code']:
             raise UpdateError('Отклонён откат versionCode')
         old_hash = sha256(current)
+        previous = dict(old_version_code=old['version_code'], old_version_name=old.get('version_name'))
         if new['version_code'] == old['version_code']:
             if staged_hash != old_hash:
                 raise UpdateError('APK изменился без увеличения versionCode')
@@ -269,7 +335,8 @@ def promote_apk(staged, current, archive, source, tools):
     os.replace(staged, current)
     logging.info('%s: сохранён versionCode=%s SHA256=%s',
                  source['id'], new['version_code'], staged_hash)
-    return True
+    return dict(previous, version_code=new['version_code'], version_name=new.get('version_name', ''),
+                package=new['package'], label=new.get('label', new['package']), sha256=staged_hash)
 
 
 def update_source(source, config, tools):
@@ -292,7 +359,11 @@ def update_source(source, config, tools):
                         raise UpdateError('Локальный APK превышает ограничение размера')
                     output.write(block)
             return promote_apk(staged, current, archive, source, tools)
-        url = resolve_url(source, config['timeout_seconds'])
+        probed = None
+        if source['type'] == 'direct' and source.get('url_template'):
+            url, probed = probe_url(source, root, config['timeout_seconds'])
+        else:
+            url = resolve_url(source, config['timeout_seconds'])
         headers = {}
         try:
             cache = json.loads(cache_path.read_text(encoding='utf-8'))
@@ -321,6 +392,10 @@ def update_source(source, config, tools):
                 temp.unlink(missing_ok=True)
         changed = promote_apk(staged, current, archive, source, tools)
         save_cache()
+        if probed:
+            probe_state(root, source).write_text(json.dumps({'version': probed}), encoding='utf-8')
+        if isinstance(changed, dict):
+            changed['url'] = url
         return changed
     finally:
         staged.unlink(missing_ok=True)
@@ -351,7 +426,8 @@ def single_instance(root):
 
 def load_config(path):
     cfg = json.loads(path.read_text(encoding='utf-8-sig'))
-    for key in ('output_dir', 'build_tools_dir'):
+    required = ['output_dir'] + (['build_tools_dir'] if os.name == 'nt' else [])
+    for key in required:
         if not cfg.get(key) or not Path(cfg[key]).is_absolute():
             raise UpdateError(f'Заполните {key}: нужен полный путь')
     for key, default, minimum in [('interval_seconds', 3600, 60),
@@ -392,6 +468,10 @@ def load_config(path):
                 raise UpdateError('apk_path: нужен полный путь к APK')
         elif src.get('type') == 'direct':
             https_url(src.get('url', ''))
+            if src.get('url_template'):
+                if '{version}' not in src['url_template'] or not re.fullmatch(r'\d+(?:\.\d+)*', str(src.get('probe_start', ''))):
+                    raise UpdateError('url_template должен содержать {version}, probe_start вида 1.55')
+                https_url(src['url_template'].format(version=src['probe_start']))
         elif src.get('type') == 'webpage':
             https_url(src.get('page_url', ''))
             hosts = src.get('allowed_download_hosts')
@@ -431,19 +511,22 @@ def check_source(source, cfg, tools, config_path):
     if status.get('result')=='Обновление скачано' and status.get('checked_at'):
         status.setdefault('updated_at',status['checked_at'])
     try:
-        if source['type'] == 'local':
+        if source['type'] == 'local' and discovery_due(status, cfg):
             import source_finder
             from app_admin import Catalog
+            status['discovery_at'] = datetime.now().astimezone().isoformat(timespec='seconds')
             match, note = source_finder.find(source, cfg)
             source['auto_discover'] = True
             source['discovery_note'] = note
             if match:source.update(match)
             Catalog(config_path).write(cfg)
         if source['type'] == 'local':
-            status.update(ok=False, result='Источник не подтверждён', detail=source['discovery_note'])
+            status.update(ok=False, result='Источник не подтверждён', detail=source.get('discovery_note', ''))
         else:
             changed = update_source(source, cfg, tools)
             status.update(ok=True, result='Обновление скачано' if changed else 'Актуальная версия', detail='')
+            if changed:
+                status['last_update'] = record_update(cfg['output_dir'], source, changed)
     except Exception as exc:
         logging.exception('%s: проверка обновлений', source['id'])
         status.update(ok=False, result='Ошибка проверки', detail=str(exc))
@@ -459,6 +542,102 @@ def check_source(source, cfg, tools, config_path):
         os.replace(temp, folder / (source['id'] + '.json'))
     finally:temp.unlink(missing_ok=True)
     return status
+
+
+def discovery_due(status, cfg):
+    """Searching GitHub/tvbox for an unknown source is slow and rate limited: once per N hours."""
+    hours = cfg.get('discovery_interval_hours', 24)
+    try:
+        last = datetime.fromisoformat(status['discovery_at'])
+        return (datetime.now().astimezone() - last).total_seconds() >= hours * 3600
+    except (KeyError, TypeError, ValueError):
+        return True
+
+
+def record_update(root, source, change):
+    """Append to reports/updates.jsonl: what was updated, from which version to which, and when."""
+    change = change if isinstance(change, dict) else {}
+    entry = dict(time=datetime.now().astimezone().isoformat(timespec='seconds'), id=source['id'],
+                 name=source.get('display_name') or change.get('label') or source['id'], **change)
+    folder = Path(root) / 'reports'
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / 'updates.jsonl').open('a', encoding='utf-8') as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + '\n')
+    return entry
+
+
+def write_manifest(root, sources, tools):
+    """current/manifest.json: what the server holds, for PC sync and for reports."""
+    root = Path(root)
+    path = root / 'current' / 'manifest.json'
+    try:
+        old = json.loads(path.read_text(encoding='utf-8')).get('apps', {})
+    except (OSError, ValueError, AttributeError):
+        old = {}
+    apps = {}
+    for source in sources:
+        apk = root / 'current' / (source['id'] + '.apk')
+        if not source.get('enabled', True) or not apk.is_file():
+            continue
+        digest = sha256(apk)
+        info = old.get(source['id']) if old.get(source['id'], {}).get('sha256') == digest else None
+        if info is None:
+            try:
+                meta = inspect_apk(apk, tools)
+            except Exception as exc:
+                logging.warning('%s: манифест: %s', source['id'], exc)
+                continue
+            info = dict(sha256=digest, package=meta['package'], version_code=meta['version_code'],
+                        version_name=meta['version_name'], label=meta.get('label', meta['package']))
+        info = dict(info, file=apk.name, size=apk.stat().st_size,
+                    name=source.get('display_name') or info.get('label') or source['id'],
+                    status=check_status(root, source['id']))
+        apps[source['id']] = info
+    data = dict(generated_at=datetime.now().astimezone().isoformat(timespec='seconds'), apps=apps)
+    fd, name = tempfile.mkstemp(prefix='.manifest-', suffix='.tmp', dir=path.parent)
+    temp = Path(name)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+    return data
+
+
+def telegram(text, timeout=20):
+    """Send a message if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set. Never raises."""
+    token, chat = os.environ.get('TELEGRAM_BOT_TOKEN'), os.environ.get('TELEGRAM_CHAT_ID')
+    if not token or not chat:
+        return False
+    body = json.dumps(dict(chat_id=chat, text=text[:4000], disable_web_page_preview=True)).encode()
+    req = urllib.request.Request(f'https://api.telegram.org/bot{token}/sendMessage', data=body,
+                                 headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status == 200
+    except Exception as exc:
+        # The URL contains the bot token: log only the error type.
+        logging.warning('Telegram: %s', type(exc).__name__)
+        return False
+
+
+def cycle_summary(updates, broken, fixed, total):
+    """Text for Telegram, or None when nothing worth reporting happened."""
+    lines = []
+    if updates:
+        lines.append('MiXX-E: скачаны обновления')
+        for u in updates:
+            old = u.get('old_version_name') or u.get('old_version_code') or 'нет'
+            lines.append(f"• {u['name']}: {old} → {u.get('version_name') or u.get('version_code', '?')}")
+    if broken and len(broken) == total and total > 3:
+        lines.append(f'MiXX-E: ни один из {total} источников не ответил. Похоже, нет интернета.')
+    elif broken:
+        lines.append('MiXX-E: перестали проверяться')
+        lines += [f'• {ident}: {detail[:200]}' for ident, detail in broken]
+    if fixed:
+        lines.append('Снова работают: ' + ', '.join(fixed))
+    return '\n'.join(lines) or None
 
 
 def last_updated(root, sources):
@@ -494,8 +673,13 @@ def main():
     parser.add_argument('--once', action='store_true', help='Одна проверка вместо постоянной работы')
     parser.add_argument('--check-config', action='store_true')
     parser.add_argument('--inspect', type=Path, help='Проверить локальный доверенный APK и вывести метаданные')
+    parser.add_argument('--test-telegram', action='store_true', help='Отправить пробное сообщение в Telegram')
     args = parser.parse_args()
     try:
+        if args.test_telegram:
+            ok = telegram('MiXX-E: проверка связи с ботом обновлений')
+            print('Отправлено' if ok else 'Не отправлено: проверьте TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID')
+            return 0 if ok else 2
         if args.inspect:
             cfg = json.loads(args.config.read_text(encoding='utf-8-sig'))
             print(json.dumps(inspect_apk(args.inspect.resolve(), sdk_tools(cfg)), ensure_ascii=False, indent=2))
@@ -518,18 +702,35 @@ def main():
                 cfg = load_config(args.config)
                 started = time.monotonic()
                 failures = 0
+                updates, broken, fixed, checked = [], [], [], 0
                 for src in cfg['sources']:
                     if src.get('enabled', True) is False:
                         logging.warning('%s: отключён: %s', src['id'], src.get('disabled_reason', 'в конфигурации'))
                         continue
                     try:
                         if src.get('type') == 'local' and not src.get('auto_discover'):continue
+                        was_ok = check_status(root, src['id']).get('ok')
                         status = check_source(src, cfg, tools, args.config)
+                        checked += 1
                         if not status['ok']:failures += 1
+                        if status.get('result') == 'Обновление скачано':
+                            updates.append(status['last_update'])
+                        if src.get('type') != 'local':
+                            if was_ok is not False and not status['ok']:
+                                broken.append((src['id'], status.get('detail', '')))
+                            elif was_ok is False and status['ok']:
+                                fixed.append(src['id'])
                     except Exception as e:
                         failures += 1
                         detail = str(e) if isinstance(e, UpdateError) else type(e).__name__
                         logging.error('%s: %s', src['id'], detail)
+                try:
+                    write_manifest(root, cfg['sources'], tools)
+                except Exception as exc:
+                    logging.error('Манифест: %s', exc)
+                text = cycle_summary(updates, broken, fixed, checked)
+                if text:
+                    telegram(text)
                 if args.once:
                     return 1 if failures else 0
                 time.sleep(max(1, cfg['interval_seconds'] - (time.monotonic() - started)))

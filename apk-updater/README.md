@@ -1,5 +1,7 @@
 # MiXX-E APK AutoUpdater v0.1
 
+> Сервер на Ubuntu (круглосуточная проверка, отчёты в Telegram, синхронизация на ПК): см. [SERVER.md](SERVER.md).
+
 Модуль для Windows 10/11, Python 3.10+. Сторонние Python-пакеты не нужны.
 Папка APK в конфигурации: `C:\Users\User\Desktop\mixx-e`.
 Настроены 26 приложений: 25 активны, Filmix UHD отключён из-за отсутствия versionCode в APK. Выбраны ARM32 или универсальные APK с поддержкой ARM32. Первые сертификаты закреплены с разрешения пользователя. Полный список и результаты: sources-report.md и initial-verification.json.
