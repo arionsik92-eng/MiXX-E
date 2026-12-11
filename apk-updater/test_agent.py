@@ -174,3 +174,12 @@ class SyncTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class InstalledVersionByNameTests(unittest.TestCase):
+    def test_by_name(self):
+        import adb_manager
+        out = 'Packages:\n  Package [net.filmix.filmix]\n    versionCode=0 minSdk=21\n    versionName=2.2.13\n'
+        self.assertEqual(adb_manager.installed_version(out), 0)
+        self.assertEqual(adb_manager.installed_version(out, True), u.name_version('2.2.13'))
+        self.assertLess(adb_manager.installed_version(out, True), u.name_version('2.2.15'))

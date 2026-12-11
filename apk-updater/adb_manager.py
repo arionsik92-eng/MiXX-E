@@ -37,7 +37,14 @@ def parse_devices(output):
     return devices
 
 
-def installed_version(output):
+def installed_version(output, by_name=False):
+    if by_name:
+        # APK without versionCode (Filmix UHD): Android reports versionCode=0, compare versionName instead.
+        match = re.search(r'\bversionName=(\S+)', output)
+        value = updater.name_version(match.group(1)) if match else None
+        if value is None:
+            raise DeviceError('Не удалось прочитать установленную версию. Установка остановлена.')
+        return value
     match = re.search(r'\bversionCode=(\d+)\b', output)
     if not match:
         raise DeviceError('Не удалось прочитать установленную версию. Установка остановлена.')
@@ -124,7 +131,7 @@ class Manager:
             raise DeviceError('Не удалось определить Android, архитектуру или текущий профиль приставки.')
         return dict(serial=serial, sdk=int(sdk), abis=abis.split(','), user=user, model=devices[serial]['model'])
 
-    def version(self, serial, package, user):
+    def version(self, serial, package, user, by_name=False):
         if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+', package):
             raise DeviceError('Некорректное имя пакета.')
         packages = self.shell(serial, 'pm', 'list', 'packages', '--user', user, package)
@@ -133,10 +140,11 @@ class Manager:
             raise DeviceError('Не удалось определить наличие приложения: ' + packages[:300])
         if 'package:' + package not in lines:
             return None
-        return installed_version(self.shell(serial, 'dumpsys', 'package', package))
+        return installed_version(self.shell(serial, 'dumpsys', 'package', package), by_name)
 
     def metadata(self, path, source):
-        info = updater.inspect_apk(path, self.tools)
+        by_name = bool(source.get('version_from_name'))
+        info = updater.inspect_apk(path, self.tools, by_name) if by_name else updater.inspect_apk(path, self.tools)
         updater.validate_identity(info, source)
         badging = updater.run_tool([self.tools[1], 'dump', 'badging', path])
         match = re.search(r"^sdkVersion:'(\d+)'", badging, re.M)
@@ -162,7 +170,8 @@ class Manager:
                 raise DeviceError(f"Нужен Android API {info['min_sdk']}; у приставки API {device['sdk']}.")
             if info['abis'] and not set(info['abis']).intersection(device['abis']):
                 raise DeviceError('Архитектура APK не поддерживается приставкой.')
-            previous = self.version(serial, info['package'], device['user'])
+            by_name = bool(source.get('version_from_name'))
+            previous = self.version(serial, info['package'], device['user'], by_name)
             if previous is not None and previous > info['version_code']:
                 raise DeviceError('На приставке установлена более новая версия. Откат заблокирован.')
             if previous == info['version_code']:
@@ -175,7 +184,7 @@ class Manager:
             after = self.device_info(serial)
             if after['user'] != device['user']:
                 raise DeviceError('Профиль на приставке изменился. Проверьте результат вручную.')
-            actual = self.version(serial, info['package'], device['user'])
+            actual = self.version(serial, info['package'], device['user'], by_name)
             if actual != info['version_code']:
                 raise DeviceError('ADB сообщил об успехе, но установленная версия не подтверждена.')
             return f"Установлено и проверено: {info['version_name']}"
