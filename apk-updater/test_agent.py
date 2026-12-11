@@ -76,6 +76,14 @@ class WebpageNewestTests(unittest.TestCase):
         src['pick'] = 'newest'
         self.assertEqual(u.webpage_url(src, html), 'https://ottplayer.tv/public/soft/OttPlayer_9.2.1.apk')
 
+    def test_pick_newest_fdroid(self):
+        html = ('<a href="https://f-droid.org/repo/com.tailscale.ipn_299086440.apk">a</a>'
+                '<a href="https://f-droid.org/repo/com.tailscale.ipn_299393140.apk">b</a>'
+                '<a href="https://f-droid.org/repo/com.tailscale.ipn_299393140.apk.asc">c</a>')
+        src = dict(page_url='https://f-droid.org/en/packages/com.tailscale.ipn/', allowed_download_hosts=['f-droid.org'],
+                   download_url_regex=r'https://f-droid\.org/repo/com\.tailscale\.ipn_[0-9]+\.apk', pick='newest')
+        self.assertEqual(u.webpage_url(src, html), 'https://f-droid.org/repo/com.tailscale.ipn_299393140.apk')
+
 
 class DiscoveryTests(unittest.TestCase):
     def test_due(self):

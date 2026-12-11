@@ -109,8 +109,13 @@ def webpage_url(source, html):
     if source.get('pick') == 'newest' and matches:
         # Pages that also list an old build for old Android: take the highest version in the file name.
         def key(url):
-            found = re.search(r'\d+(?:\.\d+)+', unquote(urlsplit(url).path.rsplit('/', 1)[-1]))
-            return name_version(found.group(0)) if found else -1
+            # Dotted version (OttPlayer_9.2.1.apk) or a plain versionCode (F-Droid: com.app_299393140.apk).
+            name = unquote(urlsplit(url).path.rsplit('/', 1)[-1])
+            found = re.search(r'\d+(?:\.\d+)+', name)
+            if found:
+                return name_version(found.group(0))
+            numbers = re.findall(r'\d+', name)
+            return int(numbers[-1]) if numbers else -1
         ranked = sorted(matches, key=key, reverse=True)
         if len(ranked) > 1 and key(ranked[0]) == key(ranked[1]):
             raise UpdateError('Страница загрузки: несколько APK с одинаковой версией')
