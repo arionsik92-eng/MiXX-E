@@ -85,6 +85,67 @@ class WebpageNewestTests(unittest.TestCase):
         self.assertEqual(u.webpage_url(src, html), 'https://f-droid.org/repo/com.tailscale.ipn_299393140.apk')
 
 
+class MirrorTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        for d in ('current', 'archive', 'staging'):
+            (self.root / d).mkdir()
+        self.cfg = dict(output_dir=str(self.root), timeout_seconds=5, max_apk_mb=10)
+        self.src = dict(id='app', type='tvbox', page_url='https://tvbox.one/a.html', filename_regex='a.apk',
+                        package='a.b', certificate_sha256=[CERT],
+                        mirrors=[dict(type='github', repo='dev/app', asset_pattern='app-*.apk')])
+        self.versions = {}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def fake_inspect(self, path, tools, by_name=False):
+        return dict(package='a.b', certificates=[CERT], abis=[], version_code=int(path.read_bytes()),
+                    version_name=path.read_text(), label='App')
+
+    def run_once(self, primary=b'1', mirror_url='https://github.com/dev/app/app-2.apk', mirror=b'2'):
+        def download(url, target, timeout, limit, headers=None):
+            target.write_bytes(mirror if 'github' in url else primary)
+            return {}
+        def resolve(source, timeout):
+            return mirror_url if source['type'] == 'github' else 'https://tvbox.one/a.apk'
+        with patch.object(u, 'resolve_url', side_effect=resolve), \
+                patch.object(u, 'download', side_effect=download) as dl, \
+                patch.object(u, 'inspect_apk', side_effect=self.fake_inspect):
+            result = u.update_source(self.src, self.cfg, None)
+        return result, dl.call_count
+
+    def test_newest_wins_and_no_repeat_download(self):
+        result, calls = self.run_once()
+        self.assertEqual(result['version_code'], 2)
+        self.assertEqual((self.root / 'current' / 'app.apk').read_bytes(), b'2')
+        result, calls = self.run_once()
+        self.assertFalse(result)
+        self.assertEqual(calls, 1)   # primary only; mirror URL already checked
+        self.assertEqual((self.root / 'current' / 'app.apk').read_bytes(), b'2')
+
+    def test_bad_mirror_not_retried(self):
+        self.run_once(mirror=b'5')
+        good = self.fake_inspect
+        def bad_inspect(path, tools, by_name=False):
+            info = good(path, tools)
+            if info['version_code'] == 9:
+                info['certificates'] = ['b' * 64]
+            return info
+        self.fake_inspect = bad_inspect
+        result, calls = self.run_once(mirror_url='https://github.com/dev/app/app-9.apk', mirror=b'9')
+        self.assertFalse(result)
+        result, calls = self.run_once(mirror_url='https://github.com/dev/app/app-9.apk', mirror=b'9')
+        self.assertEqual(calls, 1)
+        self.assertEqual((self.root / 'current' / 'app.apk').read_bytes(), b'5')
+
+    def test_all_sources_down(self):
+        with patch.object(u, 'resolve_url', side_effect=OSError('offline')):
+            with self.assertRaises(u.UpdateError):
+                u.update_source(self.src, self.cfg, None)
+
+
 class DiscoveryTests(unittest.TestCase):
     def test_due(self):
         now = datetime.now().astimezone()

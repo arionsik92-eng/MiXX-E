@@ -350,12 +350,21 @@ def promote_apk(staged, current, archive, source, tools):
     if current.exists():
         old = inspect_apk(current, tools, by_name) if by_name else inspect_apk(current, tools)
         validate_identity(old, source)
+        multi = bool(source.get('mirrors'))
         if new['version_code'] < old['version_code']:
+            if multi:
+                # Another source of this app already gave a newer version: not an error.
+                logging.info('%s: в этом источнике версия старее (%s < %s)', source['id'],
+                             new['version_code'], old['version_code'])
+                return False
             raise UpdateError('Отклонён откат versionCode')
         old_hash = sha256(current)
         previous = dict(old_version_code=old['version_code'], old_version_name=old.get('version_name'))
         if new['version_code'] == old['version_code']:
             if staged_hash != old_hash:
+                if multi:
+                    logging.info('%s: та же версия из другого источника, оставлен текущий файл', source['id'])
+                    return False
                 raise UpdateError('APK изменился без увеличения versionCode')
             logging.info('%s: обновление не требуется', source['id'])
             return False
@@ -367,7 +376,80 @@ def promote_apk(staged, current, archive, source, tools):
                 package=new['package'], label=new.get('label', new['package']), sha256=staged_hash)
 
 
+IDENTITY_KEYS = ('id', 'package', 'certificate_sha256', 'required_abi', 'version_from_name', 'display_name', 'enabled')
+
+
+def mirror_source(source, mirror):
+    """A mirror inherits the app identity (package, certificate) and brings its own location fields."""
+    base = {k: source[k] for k in IDENTITY_KEYS if k in source}
+    return dict(base, **{k: v for k, v in mirror.items() if k not in IDENTITY_KEYS}, mirrors=source['mirrors'])
+
+
+def mirror_label(mirror):
+    return mirror.get('repo') or urlsplit(mirror.get('page_url') or mirror.get('url_template') or mirror.get('url', '')).hostname or mirror.get('type', '?')
+
+
+def update_mirror(source, config, tools):
+    """Download from an extra source only when its APK address changed since the last check."""
+    root = Path(config['output_dir'])
+    current = root / 'current' / (source['id'] + '.apk')
+    if source['type'] == 'direct' and source.get('url_template'):
+        url, _ = probe_url(source, root, config['timeout_seconds'])
+    else:
+        url = resolve_url(source, config['timeout_seconds'])
+    state_path = root / 'current' / (source['id'] + '.mirrors.json')
+    try:
+        state = json.loads(state_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        state = {}
+    if url in state and current.is_file():
+        return False
+    fd, name = tempfile.mkstemp(prefix=source['id'] + '-m-', suffix='.part', dir=root / 'staging')
+    os.close(fd)
+    staged = Path(name)
+    try:
+        download(url, staged, config['timeout_seconds'], config['max_apk_mb'] * 1024 * 1024)
+        try:
+            changed = promote_apk(staged, current, root / 'archive' / source['id'], source, tools)
+        except UpdateError as exc:
+            state[url] = 'отклонён: ' + str(exc)   # wrong package/signature: do not download it again
+            raise
+        else:
+            state[url] = 'проверен'
+        finally:
+            state_path.write_text(json.dumps(dict(list(state.items())[-50:]), ensure_ascii=False), encoding='utf-8')
+        if isinstance(changed, dict):
+            changed['url'] = url
+        return changed
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 def update_source(source, config, tools):
+    """Main source plus optional "mirrors": the newest correctly signed APK from any of them wins."""
+    mirrors = source.get('mirrors') or []
+    if not mirrors:
+        return update_primary(source, config, tools)
+    result, errors = False, []
+    try:
+        result = update_primary(source, config, tools)
+    except Exception as exc:
+        errors.append(f"основной: {exc if isinstance(exc, UpdateError) else type(exc).__name__}")
+    for mirror in mirrors:
+        try:
+            changed = update_mirror(mirror_source(source, mirror), config, tools)
+            if changed:
+                result = changed
+        except Exception as exc:
+            errors.append(f"{mirror_label(mirror)}: {exc if isinstance(exc, UpdateError) else type(exc).__name__}")
+    if errors:
+        logging.warning('%s: %s', source['id'], '; '.join(errors))
+        if len(errors) == 1 + len(mirrors):
+            raise UpdateError('Все источники недоступны: ' + '; '.join(errors))
+    return result
+
+
+def update_primary(source, config, tools):
     root = Path(config['output_dir'])
     current = root / 'current' / (source['id'] + '.apk')
     archive = root / 'archive' / source['id']
@@ -489,6 +571,18 @@ def load_config(path):
         if not isinstance(certs, list) or not certs or any(not isinstance(c, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', c) for c in certs):
             raise UpdateError('certificate_sha256: список доверенных SHA-256 сертификатов, 64 hex символа каждый')
         src['certificate_sha256'] = sorted(set(c.lower() for c in certs))
+        for mirror in src.get('mirrors') or []:
+            if not isinstance(mirror, dict) or mirror.get('type') not in ('direct', 'github', 'tvbox', 'webpage'):
+                raise UpdateError(f"{ident}: mirrors — список источников типа direct/github/tvbox/webpage")
+            for key in ('url', 'page_url', 'url_template'):
+                if key in mirror:
+                    https_url(mirror[key].replace('{version}', '1'))
+            if mirror['type'] == 'webpage' and (not mirror.get('allowed_download_hosts') or not mirror.get('download_url_regex')):
+                raise UpdateError(f'{ident}: для webpage нужны allowed_download_hosts и download_url_regex')
+            if mirror['type'] == 'github' and (not mirror.get('repo') or not mirror.get('asset_pattern')):
+                raise UpdateError(f'{ident}: для github нужны repo и asset_pattern')
+            if mirror['type'] == 'tvbox' and not mirror.get('filename_regex'):
+                raise UpdateError(f'{ident}: для tvbox нужен filename_regex')
         if src.get('type') == 'local':
             pass
         elif src.get('type') == 'local_apk':

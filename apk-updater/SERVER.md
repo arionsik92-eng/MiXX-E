@@ -91,3 +91,22 @@ cd C:\Users\User\Desktop\mixx-e\apk-updater
 Разработчик публикует APK по адресу с номером версии внутри (`drm-play.com_v.1.55.apk`).
 Для такого источника заданы `url_template` и `probe_start`: агент каждый час пробует следующие
 номера (1.56, 1.57, 2.00, 2.0) и запоминает найденный в `current/drm-play.probe.json`.
+
+## Несколько источников у одного приложения (`mirrors`)
+
+Каждый час агент проверяет основной источник и все дополнительные, а в `current` кладёт
+самую новую версию с правильным пакетом и подписью. Например, OttPlayer с официального сайта и с tvbox.one:
+
+```json
+{"id": "ottplayer", "type": "webpage", "page_url": "https://ottplayer.tv/soft/android",
+ "allowed_download_hosts": ["ottplayer.tv"],
+ "download_url_regex": "https://ottplayer\\.tv/public/soft/OttPlayer_[0-9]+(?:\\.[0-9]+)+\\.apk", "pick": "newest",
+ "package": "es.ottplayer.tv", "certificate_sha256": ["..."],
+ "mirrors": [{"type": "tvbox", "page_url": "https://tvbox.one/apps/ottplayer.html",
+              "filename_regex": "OttPlayer-[0-9]+(?:\\.[0-9]+)+\\.apk"}]}
+```
+
+Дополнительный источник скачивается, только когда у него поменялась ссылка на APK (обычно это новая
+версия), поэтому лишнего трафика нет. Если APK оттуда подписан чужим ключом, ссылка запоминается в
+`current/ID.mirrors.json` и повторно не качается. Ошибка одного источника не мешает остальным;
+приложение считается сломанным, только когда не ответил ни один.
