@@ -48,7 +48,11 @@ def installed_version(output, by_name=False):
     match = re.search(r'\bversionCode=(\d+)\b', output)
     if not match:
         raise DeviceError('Не удалось прочитать установленную версию. Установка остановлена.')
-    return int(match.group(1))
+    version = int(match.group(1))
+    major = re.search(r'\bversionCodeMajor=(\d+)\b', output)
+    if major:
+        version += int(major.group(1)) << 32
+    return version
 
 
 def friendly_error(text):

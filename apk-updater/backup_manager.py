@@ -99,7 +99,7 @@ class Backup:
                 if not certs:raise DeviceError('Не удалось проверить подпись сохранённого APK.')
                 if certificates is not None and certs!=certificates:raise DeviceError('Подписи частей APK различаются.')
                 certificates=certs
-                badging=updater.run_tool([manager.tools[1],'dump','badging',target])
+                badging=updater.badging(manager.tools[1],target)
                 fields=dict(re.findall(r"(\w+)='([^']*)'",next((line for line in badging.splitlines() if line.startswith('package:')),'')))
                 if fields.get('name')!=package:raise DeviceError('APK относится к другому приложению.')
                 if by_name:

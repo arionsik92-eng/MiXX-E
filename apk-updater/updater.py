@@ -62,11 +62,11 @@ class TvboxLinks(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        classes = attrs.get('class', '').split()
+        classes = (attrs.get('class') or '').split()
         if tag == 'div':
             self.divs.append('su-spoiler' in classes)
         if tag == 'a' and not any(self.divs) and 'su-button' in classes:
-            href = attrs.get('href', '')
+            href = attrs.get('href') or ''
             if urlsplit(href).path.lower().endswith('.apk'):
                 self.links.append(href)
 
@@ -426,6 +426,8 @@ def update_mirror(source, config, tools):
     if not isinstance(http, dict):
         http = {}
     if not fixed and url in state and current.is_file():
+        if probed:
+            probe_path.write_text(json.dumps({'version': probed}), encoding='utf-8')
         return False
     headers = {}
     if fixed and current.is_file() and isinstance(http.get(url), dict):
@@ -573,6 +575,59 @@ def single_instance(root):
         lock.close()
 
 
+def validate_remote_source(item, prefix='', is_mirror=False):
+    kind = item.get('type')
+    if kind not in ('direct', 'github', 'tvbox', 'webpage'):
+        raise UpdateError(f'{prefix}type должен быть direct, github, tvbox или webpage')
+    for key in ('url', 'page_url', 'url_template', 'repo', 'asset_pattern', 'filename_regex', 'download_url_regex', 'probe_start'):
+        if key in item and not isinstance(item[key], str):
+            raise UpdateError(f'{prefix}поле {key} должно быть строкой')
+    if is_mirror:
+        for key in ('url', 'page_url'):
+            if key in item:
+                https_url(item[key])
+    try:
+        for key in ('download_url_regex', 'filename_regex'):
+            if item.get(key):
+                re.compile(item[key])
+    except re.error:
+        raise UpdateError(f'{prefix}ошибка в регулярном выражении') from None
+    if kind == 'direct':
+        if is_mirror:
+            if not item.get('url') and not item.get('url_template'):
+                raise UpdateError(f'{prefix}для direct нужен url или url_template')
+        else:
+            https_url(item.get('url', ''))
+        if item.get('url_template') or (is_mirror and 'url_template' in item):
+            tmpl = item['url_template']
+            probe = item.get('probe_start', '')
+            if '{version}' not in tmpl or not re.fullmatch(r'\d+(?:\.\d+)*', probe):
+                raise UpdateError(f'{prefix}url_template должен содержать {{version}}, probe_start вида 1.55')
+            try:
+                formatted = tmpl.format(version=probe)
+            except (KeyError, ValueError):
+                raise UpdateError(f'{prefix}некорректный url_template') from None
+            https_url(formatted)
+    elif kind == 'webpage':
+        https_url(item.get('page_url', ''))
+        hosts = item.get('allowed_download_hosts')
+        if not isinstance(hosts, list) or not hosts or not all(isinstance(h, str) and h.strip() for h in hosts):
+            raise UpdateError(f'{prefix}Укажите allowed_download_hosts')
+        if not item.get('download_url_regex'):
+            raise UpdateError(f'{prefix}Укажите download_url_regex')
+    elif kind == 'tvbox':
+        page = urlsplit(https_url(item.get('page_url', '')))
+        if page.hostname not in ('tvbox.one', 'www.tvbox.one'):
+            raise UpdateError(f'{prefix}Источник tvbox должен использовать tvbox.one')
+        if not item.get('filename_regex'):
+            raise UpdateError(f'{prefix}Укажите filename_regex для APK')
+    elif kind == 'github':
+        if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', item.get('repo', '')):
+            raise UpdateError(f'{prefix}repo должен иметь вид owner/repository')
+        if not isinstance(item.get('asset_pattern'), str) or not item['asset_pattern']:
+            raise UpdateError(f'{prefix}Укажите asset_pattern для выбора одного APK')
+
+
 def load_config(path):
     cfg = json.loads(path.read_text(encoding='utf-8-sig'))
     required = ['output_dir'] + (['build_tools_dir'] if os.name == 'nt' else [])
@@ -609,67 +664,21 @@ def load_config(path):
         if not isinstance(certs, list) or not certs or any(not isinstance(c, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', c) for c in certs):
             raise UpdateError('certificate_sha256: список доверенных SHA-256 сертификатов, 64 hex символа каждый')
         src['certificate_sha256'] = sorted(set(c.lower() for c in certs))
-        for mirror in src.get('mirrors') or []:
-            if not isinstance(mirror, dict) or mirror.get('type') not in ('direct', 'github', 'tvbox', 'webpage'):
+        mirrors = src.get('mirrors')
+        if mirrors is not None and not isinstance(mirrors, list):
+            raise UpdateError(f'{ident}: mirrors должен быть списком')
+        for mirror in mirrors or []:
+            if not isinstance(mirror, dict):
                 raise UpdateError(f"{ident}: mirrors — список источников типа direct/github/tvbox/webpage")
-            for key in ('url', 'page_url', 'url_template', 'repo', 'asset_pattern', 'filename_regex', 'download_url_regex', 'probe_start'):
-                if key in mirror and not isinstance(mirror[key], str):
-                    raise UpdateError(f'{ident}: в mirrors поле {key} должно быть строкой')
-            for key in ('url', 'page_url', 'url_template'):
-                if key in mirror:
-                    https_url(mirror[key].replace('{version}', '1'))
-            if mirror['type'] == 'direct':
-                if not mirror.get('url') and not mirror.get('url_template'):
-                    raise UpdateError(f'{ident}: для direct в mirrors нужен url или url_template')
-                if mirror.get('url_template') and ('{version}' not in mirror['url_template']
-                        or not re.fullmatch(r'\d+(?:\.\d+)*', mirror.get('probe_start', ''))):
-                    raise UpdateError(f'{ident}: url_template в mirrors должен содержать {{version}}, probe_start вида 1.55')
-            if mirror['type'] in ('webpage', 'tvbox') and not mirror.get('page_url'):
-                raise UpdateError(f'{ident}: для {mirror["type"]} в mirrors нужен page_url')
-            try:
-                for key in ('download_url_regex', 'filename_regex'):
-                    if mirror.get(key):
-                        re.compile(mirror[key])
-            except re.error:
-                raise UpdateError(f'{ident}: ошибка в регулярном выражении mirrors') from None
-            if mirror['type'] == 'webpage' and (not mirror.get('allowed_download_hosts') or not mirror.get('download_url_regex')):
-                raise UpdateError(f'{ident}: для webpage нужны allowed_download_hosts и download_url_regex')
-            if mirror['type'] == 'github' and (not mirror.get('repo') or not mirror.get('asset_pattern')):
-                raise UpdateError(f'{ident}: для github нужны repo и asset_pattern')
-            if mirror['type'] == 'tvbox' and not mirror.get('filename_regex'):
-                raise UpdateError(f'{ident}: для tvbox нужен filename_regex')
+            validate_remote_source(mirror, f'{ident}: mirrors: ', is_mirror=True)
         if src.get('type') == 'local':
             pass
         elif src.get('type') == 'local_apk':
             path = src.get('apk_path')
             if not isinstance(path, str) or not Path(path).is_absolute() or Path(path).suffix.lower() != '.apk':
                 raise UpdateError('apk_path: нужен полный путь к APK')
-        elif src.get('type') == 'direct':
-            https_url(src.get('url', ''))
-            if src.get('url_template'):
-                if '{version}' not in src['url_template'] or not re.fullmatch(r'\d+(?:\.\d+)*', str(src.get('probe_start', ''))):
-                    raise UpdateError('url_template должен содержать {version}, probe_start вида 1.55')
-                https_url(src['url_template'].format(version=src['probe_start']))
-        elif src.get('type') == 'webpage':
-            https_url(src.get('page_url', ''))
-            hosts = src.get('allowed_download_hosts')
-            if not isinstance(hosts, list) or not hosts or not all(isinstance(h, str) and h for h in hosts):
-                raise UpdateError('Укажите allowed_download_hosts')
-            if not src.get('download_url_regex'):
-                raise UpdateError('Укажите download_url_regex')
-            re.compile(src['download_url_regex'])
-        elif src.get('type') == 'tvbox':
-            page = urlsplit(https_url(src.get('page_url', '')))
-            if page.hostname not in ('tvbox.one', 'www.tvbox.one'):
-                raise UpdateError('Источник tvbox должен использовать tvbox.one')
-            if not src.get('filename_regex'):
-                raise UpdateError('Укажите filename_regex для APK')
-            re.compile(src['filename_regex'])
-        elif src.get('type') == 'github':
-            if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', src.get('repo', '')):
-                raise UpdateError('repo должен иметь вид owner/repository')
-            if not isinstance(src.get('asset_pattern'), str) or not src['asset_pattern']:
-                raise UpdateError('Укажите asset_pattern для выбора одного APK')
+        elif src.get('type') in ('direct', 'github', 'tvbox', 'webpage'):
+            validate_remote_source(src)
         else:
             raise UpdateError('type должен быть local, local_apk, direct, github, tvbox или webpage')
     return cfg

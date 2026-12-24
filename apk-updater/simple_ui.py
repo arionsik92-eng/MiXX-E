@@ -124,7 +124,7 @@ class SimpleScreen(ttk.Frame):
         for d in reachable:self.devices.insert('','end',iid=d['serial'],values=(d['model'] if d['state']=='device' else 'Разрешите отладку на экране ТВ',d['serial']))
         if reachable:
             self.devices.pack(fill='x',pady=8,before=self.content);self.manual.pack_forget()
-            self.message.set('Выберите приставку в списке.')
+            self.message.set('Выберите приставку в списке.'+(' '+error if error else ''))
         else:
             self.devices.pack_forget();self.manual.pack(pady=8,before=self.content)
             self.message.set('Приставка не найдена. Введите IP вручную.'+(' '+error if error else ''))
