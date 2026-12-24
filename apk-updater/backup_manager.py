@@ -70,7 +70,11 @@ class Backup:
         manager=self.manager;package=valid_package(source['package'])
         device=manager.device_info(serial);user=device['user']
         by_name=bool(source.get('version_from_name'))
-        version=manager.version(serial,package,user,by_name)
+        try:version=manager.version(serial,package,user,by_name)
+        except DeviceError:
+            # The flag is set, but this build may have a real versionCode and a non-numeric versionName.
+            if not by_name:raise
+            by_name=False;version=manager.version(serial,package,user,False)
         if version is None:raise DeviceError('Приложение не установлено на выбранной приставке.')
         mode=self.capability(serial) if with_data else 'apk-only'
         paths=manager.shell(serial,'pm','path','--user',user,package)
@@ -102,6 +106,9 @@ class Backup:
                 badging=updater.badging(manager.tools[1],target)
                 fields=dict(re.findall(r"(\w+)='([^']*)'",next((line for line in badging.splitlines() if line.startswith('package:')),'')))
                 if fields.get('name')!=package:raise DeviceError('APK относится к другому приложению.')
+                if by_name and fields.get('versionCode','').isdigit() and int(fields['versionCode']):
+                    # Real versionCode in the installed APK: compare by versionCode, as adb_manager.metadata does.
+                    by_name=False;version=manager.version(serial,package,user,False);manifest['version_code']=version
                 if by_name:
                     # Version on the device was read from versionName: compare the same way.
                     if updater.name_version(fields.get('versionName'))!=version:

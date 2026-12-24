@@ -159,6 +159,75 @@ class BackupByNameTests(unittest.TestCase):
             self.assertIn('Только APK', result)
             self.assertTrue(all(call.args[-1] is True for call in manager.version.call_args_list))
 
+    def test_flag_set_but_apk_has_version_code(self):
+        with tempfile.TemporaryDirectory() as root:
+            manager = Mock()
+            manager.config = {'output_dir': root}
+            manager.tools = (['java'], 'aapt')
+            manager.device_info.return_value = {'user': '0'}
+            def version(serial, package, user, by_name):
+                if by_name:
+                    raise a.DeviceError('Не удалось прочитать установленную версию.')
+                return 120
+            manager.version.side_effect = version
+            manager.shell.return_value = 'package:/data/app/x/base.apk'
+            manager.run.side_effect = lambda args, **kw: Path(args[-1]).write_bytes(b'APK')
+            def tool(args):
+                if 'verify' in args:
+                    return 'Signer #1 certificate SHA-256 digest: ' + CERT
+                return "package: name='net.filmix.filmix' versionCode='120' versionName='beta'"
+            source = dict(id='filmix', package='net.filmix.filmix', version_from_name=True)
+            with patch.object(b.updater, 'run_tool', side_effect=tool):
+                result = b.Backup(manager).save('box', source, with_data=False)
+            self.assertIn('Только APK', result)
+
+
+class CatalogByNameTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.config = self.root / 'config.json'
+        self.config.write_text(json.dumps(dict(output_dir=str(self.root), build_tools_dir=str(self.root), sources=[])))
+        self.apk = self.root / 'source.apk'
+        self.apk.write_bytes(b'APK')
+        self.catalog = app_admin.Catalog(self.config)
+        self.flags = []
+        def inspect(path, tools, by_name=False):
+            self.flags.append(by_name)
+            if not by_name:
+                raise u.UpdateError('aapt не вернул package/versionCode')
+            return dict(package='net.filmix.filmix', version_code=u.name_version('2.2.15'), version_name='2.2.15',
+                        certificates=[CERT], abis=[], label='Filmix', by_name=True)
+        for p in (patch.object(u, 'sdk_tools', return_value=(['java'], 'aapt')),
+                  patch.object(u, 'inspect_apk', side_effect=inspect)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_new_apk_without_version_code(self):
+        info = self.catalog.inspect(self.apk)            # as the add window calls it
+        self.assertTrue(info['by_name'])
+        self.catalog.add(self.apk, 'Filmix', info['sha256'])
+        source = u.load_config(self.config)['sources'][0]
+        self.assertTrue(source['version_from_name'])
+        self.catalog.add(self.apk, 'Filmix', info['sha256'])   # second add reads current with the flag
+
+    def test_existing_source_without_flag_rejected(self):
+        cfg = json.loads(self.config.read_text())
+        cfg['sources'].append(dict(id='filmix', type='local', package='net.filmix.filmix',
+                                   certificate_sha256=[CERT], required_abi='armeabi-v7a'))
+        self.config.write_text(json.dumps(cfg))
+        with self.assertRaises(a.DeviceError):
+            self.catalog.add(self.apk, 'Filmix', u.sha256(self.apk))
+
+
+class TemplateValidationTests(unittest.TestCase):
+    def test_positional_and_attribute_placeholders(self):
+        for tmpl in ('https://x.test/{0}/{version}.apk', 'https://x.test/{version.x}{version}.apk'):
+            item = dict(type='direct', url_template=tmpl, probe_start='1.0')
+            with self.assertRaises(u.UpdateError):
+                u.validate_remote_source(item, is_mirror=True)
+
 
 if __name__ == '__main__':
     unittest.main()

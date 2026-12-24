@@ -14,7 +14,7 @@ BG='#070a08'; PANEL='#0d120f'; GREEN='#7cff00'; TEXT='#f4f7f2'; MUTED='#9ba79d';
 
 
 def apk_icon(path,aapt,output=None):
-    if output is None:output=updater.run_tool([aapt,'dump','badging',path])
+    if output is None:output=updater.badging(aapt,path)
     names=re.findall(r"application-icon-\d+:'([^']+)'",output)
     names+=re.findall(r"icon='([^']+)'",output)
     if any(name.endswith('.xml') for name in names):
@@ -74,7 +74,7 @@ class AppCards(ttk.Frame):
             ident,path,stamp,aapt=job
             version='—';im=None
             try:
-                output=updater.run_tool([aapt,'dump','badging',path])
+                output=updater.badging(aapt,path)
                 package=next((line for line in output.splitlines() if line.startswith('package:')),'')
                 fields=dict(re.findall(r"(\w+)='([^']*)'",package))
                 version=fields.get('versionName') or fields.get('versionCode') or '—'
@@ -89,7 +89,7 @@ class AppCards(ttk.Frame):
             if self.fingerprints.get(ident)==stamp:return
             self.versions.pop(ident,None)
             self.fingerprints[ident]=stamp
-            self.jobs.put((ident,path,stamp,Path(self.app.cfg['build_tools_dir'])/'aapt.exe'))
+            self.jobs.put((ident,path,stamp,self.app.manager.tools[1]))
         except OSError:
             self.versions.pop(ident,None);self.images.pop(ident,None);self.fingerprints.pop(ident,None)
 

@@ -309,7 +309,8 @@ def inspect_apk(path, tools, version_from_name=False):
     abis = re.findall(r"'([^']+)'", native)
     return {'package': fields['name'], 'version_code': version, 'abis': abis,
             'version_name': fields.get('versionName', ''), 'certificates': certs,
-            'label': next(iter(re.findall(r"^application-label:'(.*)'$", output, re.M)), fields['name'])}
+            'label': next(iter(re.findall(r"^application-label:'(.*)'$", output, re.M)), fields['name']),
+            'by_name': synthetic is not None}
 
 
 def sha256(path):
@@ -605,7 +606,7 @@ def validate_remote_source(item, prefix='', is_mirror=False):
                 raise UpdateError(f'{prefix}url_template должен содержать {{version}}, probe_start вида 1.55')
             try:
                 formatted = tmpl.format(version=probe)
-            except (KeyError, ValueError):
+            except (KeyError, ValueError, IndexError, AttributeError):
                 raise UpdateError(f'{prefix}некорректный url_template') from None
             https_url(formatted)
     elif kind == 'webpage':
