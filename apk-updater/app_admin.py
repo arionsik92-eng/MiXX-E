@@ -32,11 +32,13 @@ def inventory(manager,serial):
     output=manager.shell(serial,'dumpsys','package')
     current=None
     for line in output.splitlines():
+        # After "Hidden system packages:" Android lists old factory versions of updated system apps.
+        if line.strip().startswith('Hidden system packages'):break
         match=re.match(r'^\s*Package \[([^\]]+)\]',line)
         if match:current=match.group(1)
         elif current:
             version=re.search(r'\bversionName=(\S+)',line)
-            if version:versions[current]=version.group(1);current=None
+            if version:versions.setdefault(current,version.group(1));current=None
     if manager.device_info(serial)['user']!=user:raise DeviceError('Профиль приставки изменился. Повторите сканирование.')
     return dict(device=device,apps=[dict(package=p,system=p in system,version=versions.get(p,'—')) for p in sorted(all_apps)])
 

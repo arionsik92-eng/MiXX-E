@@ -136,7 +136,7 @@ class SimpleScreen(ttk.Frame):
         address=self.address.get().strip()
         def run():
             try:self.app.manager.connect(address);return self.app.manager.devices(),''
-            except Exception as exc:return [],str(exc)
+            except Exception as exc:return self.app.manager.devices(),str(exc)
         self.app.work(run,lambda result:self.found(*result))
     def select(self,event=None):
         if self.app.busy:return

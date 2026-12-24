@@ -477,7 +477,7 @@ class App(tk.Tk):
             path=Path(self.cfg['output_dir'])/'current'/(source['id']+'.apk')
             meta=self.manager.metadata(path,source)
             self.events.put(('row',source['id'],'apk',f"{meta['version_name']} · подпись верна"))
-            d=self.manager.device_info(serial);version=self.manager.version(serial,meta['package'],d['user'])
+            d=self.manager.device_info(serial);version=self.manager.version(serial,meta['package'],d['user'],bool(meta.get('by_name',source.get('version_from_name'))))
             if version is None:return 'Не установлено'
             if version==meta['version_code']:return 'Установлена актуальная версия'
             if version>meta['version_code']:return 'На приставке более новая версия'
