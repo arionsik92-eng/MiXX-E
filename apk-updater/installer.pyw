@@ -477,7 +477,7 @@ class App(tk.Tk):
             path=Path(self.cfg['output_dir'])/'current'/(source['id']+'.apk')
             meta=self.manager.metadata(path,source)
             self.events.put(('row',source['id'],'apk',f"{meta['version_name']} · подпись верна"))
-            d=self.manager.device_info(serial);version=self.manager.version(serial,meta['package'],d['user'])
+            d=self.manager.device_info(serial);version=self.manager.version(serial,meta['package'],d['user'],bool(meta.get('by_name',source.get('version_from_name'))))
             if version is None:return 'Не установлено'
             if version==meta['version_code']:return 'Установлена актуальная версия'
             if version>meta['version_code']:return 'На приставке более новая версия'
@@ -508,8 +508,10 @@ class App(tk.Tk):
                     device_profile.save(self.cfg['output_dir'],report);self.events.put(('profile',report))
                     details[serial]=setup_counter.device_details(self.manager,serial)
                     details[serial]['device_profile']=report
-                except Exception as exc:profile_errors[serial]='Предварительная проверка не пройдена: '+str(exc)
-            if profile_errors and not device_sources:
+                except Exception as exc:
+                    profile_errors[serial]='Предварительная проверка не пройдена: '+str(exc)
+                    device_sources[serial]=[]
+            if profile_errors and not device_ids:
                 raise adb_manager.DeviceError('\n'.join(serial+': '+error for serial,error in profile_errors.items()))
             root=Path(self.cfg['output_dir'])/'install-staging';root.mkdir(exist_ok=True)
             with tempfile.TemporaryDirectory(prefix='batch-',dir=root) as folder:
@@ -519,7 +521,11 @@ class App(tk.Tk):
                         path=Path(folder)/(ident+'.apk');shutil.copyfile(Path(self.cfg['output_dir'])/'current'/(ident+'.apk'),path)
                         self.manager.metadata(path,self.sources[ident]);batch_files[ident]=path
                     except Exception as e:batch_errors[ident]=str(e)
-                return fleet.run_fleet(serials,[self.sources[i] for i in ids if i in self.sources],operation,self.cancel,emit,completed=terminal,device_sources=device_sources)
+                results=fleet.run_fleet(serials,[self.sources[i] for i in ids if i in self.sources],operation,self.cancel,emit,completed=terminal,device_sources=device_sources)
+                for serial,error in profile_errors.items():
+                    entry=dict(device=serial,app='Проверка приставки',status='error',message=error)
+                    emit(serial,entry['app'],error);terminal(entry);results.append(entry)
+                return results
         def completed(results):
             if install:
                 try:

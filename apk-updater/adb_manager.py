@@ -48,7 +48,11 @@ def installed_version(output, by_name=False):
     match = re.search(r'\bversionCode=(\d+)\b', output)
     if not match:
         raise DeviceError('Не удалось прочитать установленную версию. Установка остановлена.')
-    return int(match.group(1))
+    version = int(match.group(1))
+    major = re.search(r'\bversionCodeMajor=(\d+)\b', output)
+    if major:
+        version += int(major.group(1)) << 32
+    return version
 
 
 def friendly_error(text):
@@ -146,9 +150,12 @@ class Manager:
         by_name = bool(source.get('version_from_name'))
         info = updater.inspect_apk(path, self.tools, by_name) if by_name else updater.inspect_apk(path, self.tools)
         updater.validate_identity(info, source)
-        badging = updater.run_tool([self.tools[1], 'dump', 'badging', path])
+        badging = updater.badging(self.tools[1], path)
         match = re.search(r"^sdkVersion:'(\d+)'", badging, re.M)
         info['min_sdk'] = int(match.group(1)) if match else 1
+        # Compare by versionName on the device only when this APK really has no versionCode.
+        code = re.search(r"^package:.*\bversionCode='(\d+)'", badging, re.M)
+        info['by_name'] = by_name and not code
         return info
 
     def install(self, serial, source, notify=lambda message: None, apk_path=None):
@@ -170,7 +177,7 @@ class Manager:
                 raise DeviceError(f"Нужен Android API {info['min_sdk']}; у приставки API {device['sdk']}.")
             if info['abis'] and not set(info['abis']).intersection(device['abis']):
                 raise DeviceError('Архитектура APK не поддерживается приставкой.')
-            by_name = bool(source.get('version_from_name'))
+            by_name = bool(info.get('by_name', source.get('version_from_name')))
             previous = self.version(serial, info['package'], device['user'], by_name)
             if previous is not None and previous > info['version_code']:
                 raise DeviceError('На приставке установлена более новая версия. Откат заблокирован.')

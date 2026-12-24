@@ -32,11 +32,13 @@ def inventory(manager,serial):
     output=manager.shell(serial,'dumpsys','package')
     current=None
     for line in output.splitlines():
+        # After "Hidden system packages:" Android lists old factory versions of updated system apps.
+        if line.strip().startswith('Hidden system packages'):break
         match=re.match(r'^\s*Package \[([^\]]+)\]',line)
         if match:current=match.group(1)
         elif current:
             version=re.search(r'\bversionName=(\S+)',line)
-            if version:versions[current]=version.group(1);current=None
+            if version:versions.setdefault(current,version.group(1));current=None
     if manager.device_info(serial)['user']!=user:raise DeviceError('Профиль приставки изменился. Повторите сканирование.')
     return dict(device=device,apps=[dict(package=p,system=p in system,version=versions.get(p,'—')) for p in sorted(all_apps)])
 
@@ -61,9 +63,12 @@ def uninstall(manager,serial,package,user,allow_system=False):
 class Catalog:
     def __init__(self,config_path):self.path=Path(config_path)
 
-    def inspect(self,apk):
+    def inspect(self,apk,version_from_name=False):
+        # The package is unknown before parsing, so an APK without versionCode is always accepted here;
+        # info['by_name'] tells add() that the version was taken from versionName.
         cfg=updater.load_config(self.path)
-        info=updater.inspect_apk(Path(apk),updater.sdk_tools(cfg))
+        info=updater.inspect_apk(Path(apk),updater.sdk_tools(cfg),True)
+        info['by_name']=bool(info.get('by_name'))
         if info['abis'] and 'armeabi-v7a' not in info['abis']:raise DeviceError('Этот каталог настроен для ARM32. APK не поддерживает armeabi-v7a.')
         info['sha256']=updater.sha256(Path(apk))
         return info
@@ -79,22 +84,25 @@ class Catalog:
             os.replace(temp,self.path)
         finally:temp.unlink(missing_ok=True)
 
-    def add(self,apk,title,expected_hash):
+    def add(self,apk,title,expected_hash,version_from_name=False):
         initial=updater.load_config(self.path);root=Path(initial['output_dir']);root.mkdir(parents=True,exist_ok=True)
         with updater.single_instance(root):
             cfg=updater.load_config(self.path)
             with tempfile.TemporaryDirectory(prefix='.catalog-',dir=root) as folder:
                 snapshot=Path(folder)/'new.apk';shutil.copyfile(apk,snapshot)
                 if updater.sha256(snapshot)!=expected_hash:raise DeviceError('APK изменился после просмотра. Выберите файл заново.')
-                info=self.inspect(snapshot)
+                info=self.inspect(snapshot,version_from_name)
                 found=next((s for s in cfg['sources'] if s.get('package')==info['package']),None)
                 if found:
                     if sorted(found.get('certificate_sha256',[]))!=info['certificates']:raise DeviceError('Подпись отличается от сертификата приложения в каталоге.')
+                    if info['by_name'] and not found.get('version_from_name'):
+                        raise DeviceError('В APK нет versionCode, а у приложения в каталоге не включено чтение версии из имени (version_from_name).')
                     source=found
                 else:
                     ident='local-'+hashlib.sha256(info['package'].encode()).hexdigest()[:16]
                     if any(s['id']==ident for s in cfg['sources']):raise DeviceError('Конфликт идентификатора каталога.')
                     source=dict(id=ident,type='local',package=info['package'],certificate_sha256=info['certificates'],required_abi='armeabi-v7a',enabled=True)
+                    if info['by_name'] or version_from_name:source['version_from_name']=True
                     cfg['sources'].append(source)
                 source['display_name']=title.strip() or info['package']
                 if source['type']=='local':source['auto_discover']=True
@@ -102,7 +110,8 @@ class Catalog:
                 current=root/'current'/(source['id']+'.apk');current.parent.mkdir(exist_ok=True)
                 old_backup=None
                 if current.exists():
-                    old=updater.inspect_apk(current,updater.sdk_tools(cfg));updater.validate_identity(old,source)
+                    by_name=bool(source.get('version_from_name'))
+                    old=updater.inspect_apk(current,updater.sdk_tools(cfg),by_name);updater.validate_identity(old,source)
                     if old['version_code']>info['version_code']:raise DeviceError('В каталоге уже более новая версия.')
                     if old['version_code']==info['version_code'] and updater.sha256(current)!=info['sha256']:raise DeviceError('APK изменён без увеличения versionCode.')
                     archive=root/'archive'/source['id'];archive.mkdir(parents=True,exist_ok=True)

@@ -72,7 +72,8 @@ def candidates(title, package):
 def find(source, cfg):
     tools = updater.sdk_tools(cfg)
     local = Path(cfg['output_dir']) / 'current' / (source['id'] + '.apk')
-    original = updater.inspect_apk(local, tools)
+    by_name = bool(source.get('version_from_name'))
+    original = updater.inspect_apk(local, tools, by_name)
     updater.validate_identity(original, source)
     digest = updater.sha256(local)
     found = []; checked = set()
@@ -89,7 +90,7 @@ def find(source, cfg):
             try:
                 target = Path(folder) / 'candidate.apk'
                 updater.download(url, target, 20, min(cfg.get('max_apk_mb', 256), 256) * 1024 * 1024)
-                info = updater.inspect_apk(target, tools)
+                info = updater.inspect_apk(target, tools, by_name)
                 updater.validate_identity(info, source)
                 if info['abis'] and 'armeabi-v7a' not in info['abis']:continue
                 if info['version_code'] < original['version_code']:continue

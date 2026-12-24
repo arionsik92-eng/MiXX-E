@@ -136,7 +136,10 @@ def main():
             if args.local:
                 for source in cfg['sources']:
                     if source.get('type') == 'local_apk' and source.get('enabled', True):
-                        updater.check_source(source, cfg, tools, args.config)
+                        status = updater.check_source(source, cfg, tools, args.config)
+                        if not status.get('ok'):
+                            result['failed'].append((source['id'], status.get('detail', '')))
+                            logging.error('%s: локальный APK: %s', source['id'], status.get('detail', ''))
         logging.info('Синхронизация: новых %d, без изменений %d, пропущено %d, ошибок %d',
                      len(result['updated']), len(result['same']), len(result['skipped']), len(result['failed']))
         return 1 if result['failed'] else 0

@@ -29,6 +29,10 @@ class NotModified(Exception):
     pass
 
 
+class IdentityError(UpdateError):
+    """The APK itself is wrong (package, signature, ABI): retrying the same file will not help."""
+
+
 def https_url(value):
     p = urlsplit(value)
     if p.scheme != 'https' or not p.hostname or p.username or p.password:
@@ -58,11 +62,11 @@ class TvboxLinks(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        classes = attrs.get('class', '').split()
+        classes = (attrs.get('class') or '').split()
         if tag == 'div':
             self.divs.append('su-spoiler' in classes)
         if tag == 'a' and not any(self.divs) and 'su-button' in classes:
-            href = attrs.get('href', '')
+            href = attrs.get('href') or ''
             if urlsplit(href).path.lower().endswith('.apk'):
                 self.links.append(href)
 
@@ -151,10 +155,10 @@ def probe_state(root, source):
     return Path(root) / 'current' / (source['id'] + '.probe.json')
 
 
-def probe_url(source, root, timeout):
+def probe_url(source, root, timeout, state_path=None):
     """For publishers that only change the version number inside a fixed URL (DRM-Play)."""
     try:
-        version = json.loads(probe_state(root, source).read_text(encoding='utf-8'))['version']
+        version = json.loads((state_path or probe_state(root, source)).read_text(encoding='utf-8'))['version']
     except (OSError, ValueError, KeyError, TypeError):
         version = source['probe_start']
     for _ in range(20):
@@ -305,7 +309,8 @@ def inspect_apk(path, tools, version_from_name=False):
     abis = re.findall(r"'([^']+)'", native)
     return {'package': fields['name'], 'version_code': version, 'abis': abis,
             'version_name': fields.get('versionName', ''), 'certificates': certs,
-            'label': next(iter(re.findall(r"^application-label:'(.*)'$", output, re.M)), fields['name'])}
+            'label': next(iter(re.findall(r"^application-label:'(.*)'$", output, re.M)), fields['name']),
+            'by_name': synthetic is not None}
 
 
 def sha256(path):
@@ -319,11 +324,11 @@ def sha256(path):
 def validate_identity(info, source):
     required = source.get('required_abi')
     if required and info.get('abis') and required not in info['abis']:
-        raise UpdateError('APK не поддерживает выбранную архитектуру ' + required)
+        raise IdentityError('APK не поддерживает выбранную архитектуру ' + required)
     if info['package'] != source['package']:
-        raise UpdateError('Имя пакета не совпадает с конфигурацией')
+        raise IdentityError('Имя пакета не совпадает с конфигурацией')
     if info['certificates'] != sorted(source['certificate_sha256']):
-        raise UpdateError('Сертификат издателя не совпадает с доверенным')
+        raise IdentityError('Сертификат издателя не совпадает с доверенным')
 
 
 def atomic_copy(src, dest):
@@ -349,7 +354,11 @@ def promote_apk(staged, current, archive, source, tools):
     staged_hash = sha256(staged)
     if current.exists():
         old = inspect_apk(current, tools, by_name) if by_name else inspect_apk(current, tools)
-        validate_identity(old, source)
+        try:
+            validate_identity(old, source)
+        except IdentityError as exc:
+            # The stored file is wrong, not the new download: not a reason to reject the new URL.
+            raise UpdateError(str(exc)) from None
         multi = bool(source.get('mirrors'))
         if new['version_code'] < old['version_code']:
             if multi:
@@ -393,31 +402,63 @@ def update_mirror(source, config, tools):
     """Download from an extra source only when its APK address changed since the last check."""
     root = Path(config['output_dir'])
     current = root / 'current' / (source['id'] + '.apk')
+    probed = probe_path = None
     if source['type'] == 'direct' and source.get('url_template'):
-        url, _ = probe_url(source, root, config['timeout_seconds'])
+        # Own probe state per mirror: the primary source's version belongs to another template.
+        tag = hashlib.sha256(source['url_template'].encode('utf-8')).hexdigest()[:12]
+        probe_path = root / 'current' / f"{source['id']}.m-{tag}.probe.json"
+        url, probed = probe_url(source, root, config['timeout_seconds'], probe_path)
     else:
         url = resolve_url(source, config['timeout_seconds'])
+    # direct without url_template: a fixed address (app-latest.apk), new versions come under the same URL.
+    fixed = source['type'] == 'direct' and not source.get('url_template')
     state_path = root / 'current' / (source['id'] + '.mirrors.json')
     try:
         state = json.loads(state_path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         state = {}
-    if url in state and current.is_file():
+    if not isinstance(state, dict):
+        state = {}
+    http_path = root / 'current' / (source['id'] + '.mirrors-http.json')
+    try:
+        http = json.loads(http_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        http = {}
+    if not isinstance(http, dict):
+        http = {}
+    if not fixed and url in state and current.is_file():
+        if probed:
+            probe_path.write_text(json.dumps({'version': probed}), encoding='utf-8')
         return False
+    headers = {}
+    if fixed and current.is_file() and isinstance(http.get(url), dict):
+        headers = {out: http[url][key] for key, out in
+                   [('ETag', 'If-None-Match'), ('Last-Modified', 'If-Modified-Since')]
+                   if isinstance(http[url].get(key), str)}
     fd, name = tempfile.mkstemp(prefix=source['id'] + '-m-', suffix='.part', dir=root / 'staging')
     os.close(fd)
     staged = Path(name)
     try:
-        download(url, staged, config['timeout_seconds'], config['max_apk_mb'] * 1024 * 1024)
+        try:
+            validators = download(url, staged, config['timeout_seconds'], config['max_apk_mb'] * 1024 * 1024, headers)
+        except NotModified:
+            return False
         try:
             changed = promote_apk(staged, current, root / 'archive' / source['id'], source, tools)
-        except UpdateError as exc:
+        except IdentityError as exc:
             state[url] = 'отклонён: ' + str(exc)   # wrong package/signature: do not download it again
             raise
         else:
             state[url] = 'проверен'
+            if fixed:
+                http[url] = validators or {}
+                http_path.write_text(json.dumps(dict(list(http.items())[-50:])), encoding='utf-8')
+            if probed:
+                probe_path.write_text(json.dumps({'version': probed}), encoding='utf-8')
         finally:
-            state_path.write_text(json.dumps(dict(list(state.items())[-50:]), ensure_ascii=False), encoding='utf-8')
+            # Temporary failures (apksigner crashed, broken current file) are not remembered.
+            if url in state:
+                state_path.write_text(json.dumps(dict(list(state.items())[-50:]), ensure_ascii=False), encoding='utf-8')
         if isinstance(changed, dict):
             changed['url'] = url
         return changed
@@ -535,6 +576,59 @@ def single_instance(root):
         lock.close()
 
 
+def validate_remote_source(item, prefix='', is_mirror=False):
+    kind = item.get('type')
+    if kind not in ('direct', 'github', 'tvbox', 'webpage'):
+        raise UpdateError(f'{prefix}type должен быть direct, github, tvbox или webpage')
+    for key in ('url', 'page_url', 'url_template', 'repo', 'asset_pattern', 'filename_regex', 'download_url_regex', 'probe_start'):
+        if key in item and not isinstance(item[key], str):
+            raise UpdateError(f'{prefix}поле {key} должно быть строкой')
+    if is_mirror:
+        for key in ('url', 'page_url'):
+            if key in item:
+                https_url(item[key])
+    try:
+        for key in ('download_url_regex', 'filename_regex'):
+            if item.get(key):
+                re.compile(item[key])
+    except re.error:
+        raise UpdateError(f'{prefix}ошибка в регулярном выражении') from None
+    if kind == 'direct':
+        if is_mirror:
+            if not item.get('url') and not item.get('url_template'):
+                raise UpdateError(f'{prefix}для direct нужен url или url_template')
+        else:
+            https_url(item.get('url', ''))
+        if item.get('url_template') or (is_mirror and 'url_template' in item):
+            tmpl = item['url_template']
+            probe = item.get('probe_start', '')
+            if '{version}' not in tmpl or not re.fullmatch(r'\d+(?:\.\d+)*', probe):
+                raise UpdateError(f'{prefix}url_template должен содержать {{version}}, probe_start вида 1.55')
+            try:
+                formatted = tmpl.format(version=probe)
+            except (KeyError, ValueError, IndexError, AttributeError):
+                raise UpdateError(f'{prefix}некорректный url_template') from None
+            https_url(formatted)
+    elif kind == 'webpage':
+        https_url(item.get('page_url', ''))
+        hosts = item.get('allowed_download_hosts')
+        if not isinstance(hosts, list) or not hosts or not all(isinstance(h, str) and h.strip() for h in hosts):
+            raise UpdateError(f'{prefix}Укажите allowed_download_hosts')
+        if not item.get('download_url_regex'):
+            raise UpdateError(f'{prefix}Укажите download_url_regex')
+    elif kind == 'tvbox':
+        page = urlsplit(https_url(item.get('page_url', '')))
+        if page.hostname not in ('tvbox.one', 'www.tvbox.one'):
+            raise UpdateError(f'{prefix}Источник tvbox должен использовать tvbox.one')
+        if not item.get('filename_regex'):
+            raise UpdateError(f'{prefix}Укажите filename_regex для APK')
+    elif kind == 'github':
+        if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', item.get('repo', '')):
+            raise UpdateError(f'{prefix}repo должен иметь вид owner/repository')
+        if not isinstance(item.get('asset_pattern'), str) or not item['asset_pattern']:
+            raise UpdateError(f'{prefix}Укажите asset_pattern для выбора одного APK')
+
+
 def load_config(path):
     cfg = json.loads(path.read_text(encoding='utf-8-sig'))
     required = ['output_dir'] + (['build_tools_dir'] if os.name == 'nt' else [])
@@ -571,50 +665,21 @@ def load_config(path):
         if not isinstance(certs, list) or not certs or any(not isinstance(c, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', c) for c in certs):
             raise UpdateError('certificate_sha256: список доверенных SHA-256 сертификатов, 64 hex символа каждый')
         src['certificate_sha256'] = sorted(set(c.lower() for c in certs))
-        for mirror in src.get('mirrors') or []:
-            if not isinstance(mirror, dict) or mirror.get('type') not in ('direct', 'github', 'tvbox', 'webpage'):
+        mirrors = src.get('mirrors')
+        if mirrors is not None and not isinstance(mirrors, list):
+            raise UpdateError(f'{ident}: mirrors должен быть списком')
+        for mirror in mirrors or []:
+            if not isinstance(mirror, dict):
                 raise UpdateError(f"{ident}: mirrors — список источников типа direct/github/tvbox/webpage")
-            for key in ('url', 'page_url', 'url_template'):
-                if key in mirror:
-                    https_url(mirror[key].replace('{version}', '1'))
-            if mirror['type'] == 'webpage' and (not mirror.get('allowed_download_hosts') or not mirror.get('download_url_regex')):
-                raise UpdateError(f'{ident}: для webpage нужны allowed_download_hosts и download_url_regex')
-            if mirror['type'] == 'github' and (not mirror.get('repo') or not mirror.get('asset_pattern')):
-                raise UpdateError(f'{ident}: для github нужны repo и asset_pattern')
-            if mirror['type'] == 'tvbox' and not mirror.get('filename_regex'):
-                raise UpdateError(f'{ident}: для tvbox нужен filename_regex')
+            validate_remote_source(mirror, f'{ident}: mirrors: ', is_mirror=True)
         if src.get('type') == 'local':
             pass
         elif src.get('type') == 'local_apk':
             path = src.get('apk_path')
             if not isinstance(path, str) or not Path(path).is_absolute() or Path(path).suffix.lower() != '.apk':
                 raise UpdateError('apk_path: нужен полный путь к APK')
-        elif src.get('type') == 'direct':
-            https_url(src.get('url', ''))
-            if src.get('url_template'):
-                if '{version}' not in src['url_template'] or not re.fullmatch(r'\d+(?:\.\d+)*', str(src.get('probe_start', ''))):
-                    raise UpdateError('url_template должен содержать {version}, probe_start вида 1.55')
-                https_url(src['url_template'].format(version=src['probe_start']))
-        elif src.get('type') == 'webpage':
-            https_url(src.get('page_url', ''))
-            hosts = src.get('allowed_download_hosts')
-            if not isinstance(hosts, list) or not hosts or not all(isinstance(h, str) and h for h in hosts):
-                raise UpdateError('Укажите allowed_download_hosts')
-            if not src.get('download_url_regex'):
-                raise UpdateError('Укажите download_url_regex')
-            re.compile(src['download_url_regex'])
-        elif src.get('type') == 'tvbox':
-            page = urlsplit(https_url(src.get('page_url', '')))
-            if page.hostname not in ('tvbox.one', 'www.tvbox.one'):
-                raise UpdateError('Источник tvbox должен использовать tvbox.one')
-            if not src.get('filename_regex'):
-                raise UpdateError('Укажите filename_regex для APK')
-            re.compile(src['filename_regex'])
-        elif src.get('type') == 'github':
-            if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', src.get('repo', '')):
-                raise UpdateError('repo должен иметь вид owner/repository')
-            if not isinstance(src.get('asset_pattern'), str) or not src['asset_pattern']:
-                raise UpdateError('Укажите asset_pattern для выбора одного APK')
+        elif src.get('type') in ('direct', 'github', 'tvbox', 'webpage'):
+            validate_remote_source(src)
         else:
             raise UpdateError('type должен быть local, local_apk, direct, github, tvbox или webpage')
     return cfg

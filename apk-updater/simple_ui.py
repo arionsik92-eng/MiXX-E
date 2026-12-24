@@ -123,8 +123,11 @@ class SimpleScreen(ttk.Frame):
         reachable=[d for d in devices if d['state'] in ('device','unauthorized')]
         for d in reachable:self.devices.insert('','end',iid=d['serial'],values=(d['model'] if d['state']=='device' else 'Разрешите отладку на экране ТВ',d['serial']))
         if reachable:
-            self.devices.pack(fill='x',pady=8,before=self.content);self.manual.pack_forget()
-            self.message.set('Выберите приставку в списке.')
+            self.devices.pack(fill='x',pady=8,before=self.content)
+            # After a failed connection keep the IP field so a typo can be fixed right away.
+            if error:self.manual.pack(pady=8,before=self.content)
+            else:self.manual.pack_forget()
+            self.message.set('Выберите приставку в списке.'+(' '+error if error else ''))
         else:
             self.devices.pack_forget();self.manual.pack(pady=8,before=self.content)
             self.message.set('Приставка не найдена. Введите IP вручную.'+(' '+error if error else ''))
@@ -136,7 +139,7 @@ class SimpleScreen(ttk.Frame):
         address=self.address.get().strip()
         def run():
             try:self.app.manager.connect(address);return self.app.manager.devices(),''
-            except Exception as exc:return [],str(exc)
+            except Exception as exc:return self.app.manager.devices(),str(exc)
         self.app.work(run,lambda result:self.found(*result))
     def select(self,event=None):
         if self.app.busy:return
